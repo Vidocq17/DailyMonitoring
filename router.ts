@@ -4,6 +4,7 @@ import Charts from '@/Views/Charts.vue'
 import Add from '@/Views/Add.vue'
 import Workout from '@/Views/Workout.vue'
 import Homepage from '@/Views/Homepage.vue'
+import Bilan from '@/Views/Bilan.vue'
 // import WinterArc from '@/Views/WinterArc.vue'
 
 const routes: RouteRecordRaw[] = [
@@ -12,6 +13,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/workout', component: Workout },
   { path: '/history', component: History },
   { path: '/stats', component: Charts },
+  { path: '/bilan', component: Bilan },
   // { path: '/winter-arc', component: WinterArc },
 ]
 

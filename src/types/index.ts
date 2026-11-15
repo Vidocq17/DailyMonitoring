@@ -9,6 +9,19 @@ export interface WorkoutEntry {
 
 export type ExerciseKey = string
 
+export interface YazioDaily {
+  date: string
+  kcal: number | null
+  glucides: number | null
+  lipides: number | null
+  proteines: number | null
+  eau_ml: number | null
+  pas: number | null
+  poids: number | null
+  jeune_heures: number | null
+  synced_at: string
+}
+
 export interface DailyEntry {
   id: number
   date_du_jour: string
