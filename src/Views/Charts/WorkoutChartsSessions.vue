@@ -1,12 +1,15 @@
 <script setup>
 import { onMounted, ref, computed } from 'vue'
-import { useWorkoutStore } from '@/store/useWorkoutStore'
+import { useWorkoutStore, weightsFor, bestOf } from '@/store/useWorkoutStore'
 import { useUserPrefStore } from '@/store/userPrefStore'
 import { shortDate } from '@/utils/date'
 import { Line } from 'vue-chartjs'
 import { SESSIONS, EXERCISES_BY_SESSION, exerciseKey } from '@/data/sessionsWorkoutData'
 
+// snapshot : données figées (page portfolio), sans appel à Supabase
+const props = defineProps({ snapshot: Array })
 const store = useWorkoutStore()
+const entries = computed(() => props.snapshot ?? store.entries)
 const userPref = useUserPrefStore()
 const selectedGroup = ref('PUSH')
 
@@ -36,17 +39,17 @@ const filteredCharts = computed(() => {
   const rgb = SESSION_COLORS[selectedGroup.value] ?? '100, 100, 100'
 
   return exercises.map(({ key, label }) => {
-    const entries = store.getExerciseWeights(key)
+    const history = weightsFor(entries.value, key)
 
     return {
       key,
       label,
       data: {
-        labels: entries.map((e) => shortDate(e.created_at)),
+        labels: history.map((e) => shortDate(e.created_at)),
         datasets: [
           {
             label,
-            data: entries.map((e) => e.weight),
+            data: history.map((e) => e.weight),
             borderColor: `rgb(${rgb})`,
             backgroundColor: `rgba(${rgb}, 0.2)`,
             tension: 0.25,
@@ -57,7 +60,9 @@ const filteredCharts = computed(() => {
   })
 })
 
-onMounted(() => store.fetchWeights())
+onMounted(() => {
+  if (!props.snapshot) store.fetchWeights()
+})
 </script>
 
 <template>
@@ -103,8 +108,8 @@ onMounted(() => store.fetchWeights())
 
         <div class="mt-4 text-center text-sm">
           <strong>Meilleure performance :</strong>
-          <span v-if="store.getBestWeight(chart.key) !== null">
-            {{ store.getBestWeight(chart.key) }} kg
+          <span v-if="bestOf(entries, chart.key) !== null">
+            {{ bestOf(entries, chart.key) }} kg
           </span>
           <span v-else class="text-on-surface-variant">Aucune donnée</span>
         </div>

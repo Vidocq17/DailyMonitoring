@@ -57,6 +57,7 @@ All stores implement offline-first caching:
 - `/add` - Add new entries (diet, workout, runs)
 - `/workout` - Saisie d'une séance ou d'une course
 - `/stats` - Progrès : graphiques et historique (`/history` y redirige)
+- `/portfolio` - copie publique et figée de l'onglet Muscu (sans lien, données de `src/data/portfolioWeights.json`)
 
 ### View Organization
 Views are in `src/Views/` with sub-components organized by feature:
