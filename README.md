@@ -1,29 +1,34 @@
-# daily-monitoring
+# DailyMonitoring
 
-This template should help get you started developing with Vue 3 in Vite.
+Suivi quotidien de l'alimentation et de l'entraînement (musculation, course), avec un bilan et des graphiques.
 
-## Recommended IDE Setup
+Vue 3 · Vite · Supabase · PrimeVue · Tailwind · PWA
 
-[VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Fonctionnalités
 
-## Customize configuration
+- Bilan (page d'accueil), saisie diète / course / séances, graphiques et historique
+- Synchronisation des données Yazio vers Supabase (`scripts/yazio_sync.py`)
+- Serveur MCP (`mcp/`) pour accéder aux données depuis un assistant IA
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+## Démarrage
 
-## Project Setup
+Prérequis : Node `^20.19` ou `>=22.12`.
 
 ```sh
 npm install
+npm run dev      # développement
+npm run build    # production
 ```
 
-### Compile and Hot-Reload for Development
+`.env` : `VITE_SUPABASE_URL`, `VITE_SUPABASE_KEY`.
+`.env.local` : `OWNER_EMAIL`, `OWNER_PASSWORD` (serveur MCP et sync ; les RLS n'autorisent que ce compte).
+
+## Synchronisation Yazio
+
+Créer `.env.yazio` avec `YAZIO_EMAIL` et `YAZIO_PASSWORD`, puis :
 
 ```sh
-npm run dev
+python3 scripts/yazio_sync.py --days 30
 ```
 
-### Compile and Minify for Production
-
-```sh
-npm run build
-```
+L'API Yazio utilisée est privée et non officielle : elle peut casser sans préavis.
