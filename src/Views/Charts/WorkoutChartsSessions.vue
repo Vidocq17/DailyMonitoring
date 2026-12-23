@@ -6,7 +6,7 @@ import { shortDate } from '@/utils/date'
 import { Line } from 'vue-chartjs'
 import { SESSIONS, EXERCISES_BY_SESSION, exerciseKey } from '@/data/sessionsWorkoutData'
 
-// snapshot : données figées (page portfolio), sans appel à Supabase
+// snapshot : données figées (page spectator), sans appel à Supabase
 const props = defineProps({ snapshot: Array })
 const store = useWorkoutStore()
 const entries = computed(() => props.snapshot ?? store.entries)

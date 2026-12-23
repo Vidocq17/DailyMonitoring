@@ -2,7 +2,7 @@
 <script setup lang="ts">
 import AppHeader from '@/components/AppHeader.vue'
 import SideNav from '@/components/SideNav.vue'
-import snapshot from '@/data/portfolioWeights.json'
+import snapshot from '@/data/spectatorWeights.json'
 import WorkoutChartsSessions from './Charts/WorkoutChartsSessions.vue'
 </script>
 

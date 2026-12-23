@@ -8,7 +8,7 @@ const items = [
   { to: '/stats', icon: 'monitoring', label: 'Progrès' },
 ]
 
-// noLinks : sans aucun lien, « Progrès » affiché actif (page portfolio)
+// noLinks : sans aucun lien, « Progrès » affiché actif (page spectator)
 const props = defineProps<{ noLinks?: boolean }>()
 const route = useRoute()
 const activeClass = '!bg-plate !text-iron'

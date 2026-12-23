@@ -13,10 +13,13 @@ export const router = createRouter({
     { path: '/history', redirect: '/stats?tab=history' },
     { path: '/stats', component: Charts },
     {
-      path: '/portfolio',
-      component: () => import('@/Views/Portfolio.vue'),
+      path: '/spectator',
+      alias: '/portfolio',
+      component: () => import('@/Views/Spectator.vue'),
       meta: { public: true },
     },
     { path: '/bilan', redirect: '/' },
+    // URL inconnue : accueil plutôt qu'une page blanche
+    { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })

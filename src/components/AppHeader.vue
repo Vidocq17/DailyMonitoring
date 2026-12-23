@@ -2,7 +2,7 @@
 import Logo from '@/assets/img/logo.svg'
 import DarkModeButton from './DarkModeButton.vue'
 
-// noLinks : sans aucun lien (page portfolio)
+// noLinks : sans aucun lien (page spectator)
 defineProps<{ noLinks?: boolean }>()
 </script>
 
