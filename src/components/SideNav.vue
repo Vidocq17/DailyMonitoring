@@ -8,7 +8,11 @@ const items = [
   { to: '/stats', icon: 'monitoring', label: 'Progrès' },
 ]
 
+// noLinks : sans aucun lien, « Progrès » affiché actif (page portfolio)
+const props = defineProps<{ noLinks?: boolean }>()
 const route = useRoute()
+const activeClass = '!bg-plate !text-iron'
+const isActive = (to: string) => (props.noLinks ? to === '/stats' : route.path === to)
 </script>
 
 <template>
@@ -16,15 +20,16 @@ const route = useRoute()
     aria-label="Navigation principale"
     class="fixed inset-y-0 left-0 z-50 flex w-16 flex-col items-center justify-evenly"
   >
-    <router-link
+    <component
+      :is="noLinks ? 'span' : 'router-link'"
       v-for="item in items"
       :key="item.to"
-      :to="item.to"
+      v-bind="noLinks ? {} : { to: item.to, exactActiveClass: activeClass }"
       :aria-label="item.label"
       class="item ambient-shadow relative flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-lowest text-on-surface-variant"
-      exact-active-class="!bg-plate !text-iron"
+      :class="noLinks && isActive(item.to) && ['router-link-exact-active', activeClass]"
     >
-      <span class="material-symbols-outlined" :class="{ filled: route.path === item.to }">{{
+      <span class="material-symbols-outlined" :class="{ filled: isActive(item.to) }">{{
         item.icon
       }}</span>
       <span
@@ -32,7 +37,7 @@ const route = useRoute()
         class="title pointer-events-none absolute left-full ml-4 whitespace-nowrap rounded-lg bg-iron px-3 py-1.5 font-display text-lg font-bold text-plate shadow-lg"
         >{{ item.label }}</span
       >
-    </router-link>
+    </component>
   </nav>
 </template>
 
