@@ -13,6 +13,23 @@ type RunRow = {
   created_at: string
 }
 
+export const weightsFor = (entries: WorkoutEntry[], exerciseKey: string) =>
+  entries
+    .filter((e) => e.exercise_name === exerciseKey)
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+
+// les exercices assistés progressent quand la charge baisse
+export const bestOf = (entries: WorkoutEntry[], exerciseKey: string): number | null => {
+  const weights = entries.filter((e) => e.exercise_name === exerciseKey).map((e) => e.weight)
+
+  if (!weights.length) return null
+
+  if (exerciseKey !== 'dips_assistes' && exerciseKey !== 'tractions_assistees') {
+    return Math.max(...weights)
+  }
+  return Math.min(...weights)
+}
+
 export const useWorkoutStore = defineStore('workout', {
   state: () => ({
     entries: load<WorkoutEntry[]>(KEY, []),
@@ -49,9 +66,7 @@ export const useWorkoutStore = defineStore('workout', {
     },
 
     getExerciseWeights(exerciseKey: string): WorkoutEntry[] {
-      return this.entries
-        .filter((e) => e.exercise_name === exerciseKey)
-        .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+      return weightsFor(this.entries, exerciseKey)
     },
 
     async addWeights(rows: { exercise_name: string; weight: number }[]): Promise<void> {
@@ -63,19 +78,6 @@ export const useWorkoutStore = defineStore('workout', {
       }
 
       await this.fetchWeights()
-    },
-
-    getBestWeight(exerciseKey: string): number | null {
-      const weights = this.entries
-        .filter((e) => e.exercise_name === exerciseKey)
-        .map((e) => e.weight)
-
-      if (!weights.length) return null
-
-      if (exerciseKey !== 'dips_assistes' && exerciseKey !== 'tractions_assistees') {
-        return Math.max(...weights)
-      }
-      return Math.min(...weights)
     },
 
     async fetchRuns(): Promise<void> {

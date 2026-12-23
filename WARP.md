@@ -41,7 +41,7 @@ The application uses Pinia for state management with three main stores in `src/s
 - **`useWorkoutStore.ts`**: Manages workout weights and running data
   - Interacts with `workout_weights` and `runs` Supabase tables
   - Key methods: `fetchWeights()`, `addWeights()`, `fetchRuns()`, `addRun()`
-  - Getters: `getExerciseWeights()`, `getBestWeight()`
+  - Getters: `getExerciseWeights()`
   
 - **`userPrefStore.ts`**: Manages user preferences (e.g., dark mode)
 
@@ -57,6 +57,7 @@ All stores implement offline-first caching:
 - `/add` - Add new entries (diet, workout, runs)
 - `/workout` - Saisie d'une séance ou d'une course
 - `/stats` - Progrès : graphiques et historique (`/history` y redirige)
+- `/portfolio` - copie publique et figée de l'onglet Muscu (sans lien, données de `src/data/portfolioWeights.json`)
 
 ### View Organization
 Views are in `src/Views/` with sub-components organized by feature:
@@ -118,7 +119,7 @@ Most exercises track maximum weight as progress, but two exercises track minimum
 - `dips_assistes` (assisted dips)
 - `tractions_assistees` (assisted pull-ups)
 
-This is handled in `useWorkoutStore.ts` `getBestWeight()` getter.
+This is handled in `useWorkoutStore.ts` `bestOf()` helper.
 
 ### Node Version
 Requires Node.js `^20.19.0 || >=22.12.0` (see `package.json` engines)

@@ -12,6 +12,11 @@ export const router = createRouter({
     { path: '/workout', component: Workout },
     { path: '/history', redirect: '/stats?tab=history' },
     { path: '/stats', component: Charts },
+    {
+      path: '/portfolio',
+      component: () => import('@/Views/Portfolio.vue'),
+      meta: { public: true },
+    },
     { path: '/bilan', redirect: '/' },
   ],
 })
