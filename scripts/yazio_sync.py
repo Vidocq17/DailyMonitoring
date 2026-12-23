@@ -7,7 +7,7 @@ Usage:
 Credentials attendus dans `.env.yazio` (à la racine du repo, gitignoré) :
     YAZIO_EMAIL=...
     YAZIO_PASSWORD=...
-Supabase lu depuis `.env` (VITE_SUPABASE_URL / VITE_SUPABASE_KEY).
+VITE_SUPABASE_URL lu depuis `.env`, OWNER_EMAIL / OWNER_PASSWORD (compte Supabase) depuis `.env.local`.
 
 Aucune dépendance : stdlib uniquement. API Yazio privée (v15, non officielle,
 documentée par github.com/saganos/yazio_public_api) — peut casser sans préavis.
@@ -257,7 +257,19 @@ def day_fasting(token: str, day: str):
 COLUMNS = ["kcal", "glucides", "lipides", "proteines", "eau_ml", "pas", "poids", "jeune_heures"]
 
 
-def supabase_upsert(url: str, key: str, rows: list[dict]):
+def supabase_login(url: str, key: str, email: str, password: str) -> str:
+    status, resp = http(
+        "POST",
+        f"{url}/auth/v1/token?grant_type=password",
+        {"apikey": key, "Content-Type": "application/json"},
+        json.dumps({"email": email, "password": password}).encode(),
+    )
+    if status != 200 or not resp or "access_token" not in resp:
+        sys.exit(f"Connexion Supabase échouée (HTTP {status}). Vérifie OWNER_EMAIL / OWNER_PASSWORD.")
+    return resp["access_token"]
+
+
+def supabase_upsert(url: str, key: str, token: str, rows: list[dict]):
     # PostgREST exige les mêmes clés sur toutes les lignes d'un insert groupé
     rows = [{"date": r["date"], **{c: r.get(c) for c in COLUMNS}} for r in rows]
     body = json.dumps(rows).encode()
@@ -266,7 +278,7 @@ def supabase_upsert(url: str, key: str, rows: list[dict]):
         f"{url}/rest/v1/yazio_daily?on_conflict=date",
         {
             "apikey": key,
-            "Authorization": f"Bearer {key}",
+            "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
             "Prefer": "resolution=merge-duplicates",
         },
@@ -285,10 +297,13 @@ def main():
     env = load_env(".env", ".env.local", ".env.yazio")
     email, password = env.get("YAZIO_EMAIL"), env.get("YAZIO_PASSWORD")
     sb_url, sb_key = env.get("VITE_SUPABASE_URL"), env.get("VITE_SUPABASE_KEY")
+    owner_email, owner_password = env.get("OWNER_EMAIL"), env.get("OWNER_PASSWORD")
     if not email or not password:
         sys.exit("YAZIO_EMAIL / YAZIO_PASSWORD manquants (crée .env.yazio à la racine).")
     if not sb_url or not sb_key:
         sys.exit("VITE_SUPABASE_URL / VITE_SUPABASE_KEY manquants dans .env.")
+    if not owner_email or not owner_password:
+        sys.exit("OWNER_EMAIL / OWNER_PASSWORD manquants dans .env.local.")
 
     token = yazio_login(email, password)
     print("Connecté à Yazio.")
@@ -320,7 +335,8 @@ def main():
 
     PRODUCT_CACHE.write_text(json.dumps(cache))
     if rows:
-        supabase_upsert(sb_url, sb_key, rows)
+        sb_token = supabase_login(sb_url, sb_key, owner_email, owner_password)
+        supabase_upsert(sb_url, sb_key, sb_token, rows)
         print(f"\n{len(rows)} jour(s) synchronisé(s) dans yazio_daily.")
     else:
         print("\nRien à synchroniser.")

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { computed, shallowRef, watch, type ShallowRef } from 'vue'
+import { ref, shallowRef, watch, type ShallowRef } from 'vue'
+import { supabase } from '../../supabaseClient'
 
 function usePersistentRef<T>(key: string, defaultValue: T): ShallowRef<T> {
   const storedValue = localStorage.getItem(key)
@@ -23,9 +24,14 @@ function usePersistentRef<T>(key: string, defaultValue: T): ShallowRef<T> {
 export const useUserPrefStore = defineStore('userPref', () => {
   const darkmode = usePersistentRef<boolean>('darkmode', false)
 
-  // VITE_PASSWORD est déjà dans le bundle : le mémoriser n'expose rien de plus
-  const password = usePersistentRef<string>('password', '')
-  const unlocked = computed(() => password.value === import.meta.env.VITE_PASSWORD)
+  // La session Supabase est persistée par supabase-js ; la sécurité est assurée par les RLS
+  localStorage.removeItem('password') // ancien mot de passe côté client
+  const unlocked = ref(false)
+  const ready = ref(false)
+  supabase.auth.onAuthStateChange((_event, session) => {
+    unlocked.value = !!session
+    ready.value = true
+  })
 
   // Exercices remplacés à la main, par séance (sur cet appareil)
   const programs = usePersistentRef<Record<string, string[]>>('programs', {})
@@ -33,7 +39,7 @@ export const useUserPrefStore = defineStore('userPref', () => {
   return {
     programs,
     darkmode,
-    password,
+    ready,
     unlocked,
   }
 })
