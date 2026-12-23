@@ -39,11 +39,8 @@ const paceMinPerKm = computed(() =>
 )
 
 const distanceKm = computed(() =>
-  runs.value.map((r) =>
-    r.distance_km ? Math.round(r.distance_km * 100) / 100 : null,
-  ),
+  runs.value.map((r) => (r.distance_km ? Math.round(r.distance_km * 100) / 100 : null)),
 )
-
 
 const chartData = computed(() => {
   let dataset
@@ -71,7 +68,6 @@ const chartData = computed(() => {
   }
 })
 
-
 const chartOptions = computed(() => ({
   responsive: true,
   maintainAspectRatio: false,
@@ -84,52 +80,53 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="my-6 mx-auto max-w-6xl p-6 md:p-8 rounded-2xl bg-[var(--color-light)] border border-[var(--color-border)]"
-    style="box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08)">
+  <div class="space-y-4">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
       <div>
-        <h2 class="text-2xl font-semibold">Progression – Courses</h2>
-        <p class="text-sm text-[var(--color-muted)]">
+        <h2 class="text-3xl font-bold">Progression – Courses</h2>
+        <p class="text-sm text-on-surface-variant">
           Durée et allure (calculée via durée / distance).
         </p>
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <button type="button" @click="mode = 'distance'" :class="[
-          'px-3 py-1.5 text-xs md:text-sm rounded-full border transition !w-auto',
-          mode === 'distance'
-            ? 'btn-save border-transparent'
-            : 'btn-edit border-[var(--color-border)]',
-        ]">
+        <button
+          type="button"
+          @click="mode = 'distance'"
+          class="chip active-scale"
+          :class="{ 'chip-on': mode === 'distance' }"
+        >
           Distance
         </button>
-        <button type="button" @click="mode = 'duration'" :class="[
-          'px-3 py-1.5 text-xs md:text-sm rounded-full border transition !w-auto',
-          mode === 'duration' ? 'btn-save border-transparent' : 'btn-edit border-[var(--color-border)]',
-        ]">
+        <button
+          type="button"
+          @click="mode = 'duration'"
+          class="chip active-scale"
+          :class="{ 'chip-on': mode === 'duration' }"
+        >
           Durée
         </button>
-        <button type="button" @click="mode = 'pace'" :class="[
-          'px-3 py-1.5 text-xs md:text-sm rounded-full border transition !w-auto',
-          mode === 'pace' ? 'btn-save border-transparent' : 'btn-edit border-[var(--color-border)]',
-        ]">
+        <button
+          type="button"
+          @click="mode = 'pace'"
+          class="chip active-scale"
+          :class="{ 'chip-on': mode === 'pace' }"
+        >
           Allure
         </button>
-
       </div>
     </div>
 
-    <div class="bg-[var(--color-surface)] rounded-2xl p-4 border border-[var(--color-border)]"
-      style="min-height: 320px">
+    <div class="rounded-xl bg-surface-container-lowest p-4 ambient-shadow">
       <div v-if="runs.length" class="h-72">
         <Line :data="chartData" :options="chartOptions" />
       </div>
 
-      <div v-else class="h-72 flex items-center justify-center text-sm text-[var(--color-muted)]">
+      <div v-else class="h-72 flex items-center justify-center text-sm text-on-surface-variant">
         Aucune course enregistrée pour le moment.
       </div>
 
-      <p v-if="mode === 'pace'" class="text-xs text-[var(--color-muted)] mt-3">
+      <p v-if="mode === 'pace'" class="text-xs text-on-surface-variant mt-3">
         Astuce : l’allure est calculée automatiquement via durée / distance.
       </p>
     </div>

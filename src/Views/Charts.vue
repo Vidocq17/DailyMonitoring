@@ -1,22 +1,34 @@
 <script setup>
 import { ref } from 'vue'
+import { useRoute } from 'vue-router'
+import History from '@/History.vue'
 import DietCharts from './Charts/DietCharts.vue'
 import WorkoutChartsPPL from './Charts/WorkoutChartsPPL.vue'
-import WorkoutChartsSplit from './Charts/WorkoutChartsSplit.vue';
-import WorkoutChartsSessions from './Charts/WorkoutChartsSessions.vue';
-import RunCharts from './Charts/RunCharts.vue';
+import WorkoutChartsSplit from './Charts/WorkoutChartsSplit.vue'
+import WorkoutChartsSessions from './Charts/WorkoutChartsSessions.vue'
+import RunCharts from './Charts/RunCharts.vue'
 
-const selectedTab = ref('daily')
+const selectedTab = ref(useRoute().query.tab === 'history' ? 'history' : 'daily')
 </script>
 
 <template>
-  <div>
-    <div class="flex justify-center gap-4 mb-4">
-      <button class="legacy-btn" @click="selectedTab = 'daily'">Régime</button>
-      <!-- <button @click="selectedTab = 'sport'">Sport PPL</button> -->
-      <!-- <button @click="selectedTab = 'sportSplit'">Sport Split</button> -->
-      <button class="legacy-btn" @click="selectedTab = 'sportSessions'">Sport Séances</button>
-      <button class="legacy-btn" @click="selectedTab = 'run'">Course</button>
+  <main class="mx-auto max-w-6xl space-y-4 px-5 pt-4">
+    <div class="flex flex-wrap justify-center gap-2">
+      <button
+        v-for="[key, label] in [
+          ['daily', 'Régime'],
+          ['sportSessions', 'Muscu'],
+          ['run', 'Course'],
+          ['history', 'Historique'],
+        ]"
+        :key="key"
+        type="button"
+        class="chip active-scale"
+        :class="{ 'chip-on': selectedTab === key }"
+        @click="selectedTab = key"
+      >
+        {{ label }}
+      </button>
     </div>
 
     <DietCharts v-if="selectedTab === 'daily'" />
@@ -24,5 +36,6 @@ const selectedTab = ref('daily')
     <WorkoutChartsSplit v-if="selectedTab === 'sportSplit'" />
     <WorkoutChartsSessions v-if="selectedTab === 'sportSessions'" />
     <RunCharts v-if="selectedTab === 'run'" />
-  </div>
+    <History v-if="selectedTab === 'history'" />
+  </main>
 </template>

@@ -118,54 +118,40 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div
-    class="my-6 mx-auto max-w-6xl p-6 md:p-8 rounded-2xl bg-[var(--color-light)] border border-[var(--color-border)]"
-    style="box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08)"
-  >
+  <div class="space-y-4">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-6">
       <div>
-        <h2 class="text-2xl font-semibold text-center md:text-left">Évolution quotidienne</h2>
-        <p class="text-sm text-[var(--color-muted)] text-center md:text-left">
+        <h2 class="text-3xl font-bold text-center md:text-left">Évolution quotidienne</h2>
+        <p class="text-sm text-on-surface-variant text-center md:text-left">
           Visualise la progression de ton poids, de tes calories et de tes macros jour après jour.
         </p>
       </div>
 
-      <div class="flex flex-wrap gap-2 justify-center md:justify-end charts-title w-full">
-        <button type="button" class="btn-save text-xs md:text-sm" style="width: auto;">
-          Derniers {{ store.entries.length || 0 }} jours
-        </button>
+      <div class="flex flex-wrap gap-2 justify-center md:justify-end w-full">
+        <button type="button" class="chip">Derniers {{ store.entries.length || 0 }} jours</button>
       </div>
     </div>
 
     <!-- État loading -->
-    <div v-if="isLoading" class="text-center py-10 text-sm text-[var(--color-muted)]">
+    <div v-if="isLoading" class="text-center py-10 text-sm text-on-surface-variant">
       Chargement des données…
     </div>
 
     <!-- État vide -->
     <div
       v-else-if="!store.entries.length"
-      class="text-center py-10 text-sm text-[var(--color-muted)]"
+      class="text-center py-10 text-sm text-on-surface-variant"
     >
       Aucune donnée disponible pour le moment. Ajoute une première entrée quotidienne pour voir tes
       graphiques ici.
     </div>
 
     <!-- Grille des charts -->
-    <div
-      v-else
-      class="charts-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-    >
+    <div v-else class="charts-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <div
         v-for="chart in chartsData"
         :key="chart.key"
-        class="bg-[var(--color-surface)] rounded-2xl p-4 flex flex-col gap-2 border border-[var(--color-border)]"
-        style="
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-          transition:
-            transform 0.2s ease,
-            box-shadow 0.2s ease;
-        "
+        class="rounded-xl bg-surface-container-lowest p-4 ambient-shadow flex flex-col gap-2"
       >
         <div class="flex items-center justify-between mb-1">
           <h3 class="text-sm font-semibold">{{ chart.label }}</h3>

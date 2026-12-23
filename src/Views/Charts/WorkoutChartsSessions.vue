@@ -12,11 +12,13 @@ import {
   PointElement,
 } from 'chart.js'
 import { Line } from 'vue-chartjs'
-import { SESSIONS, EXERCISES_BY_SESSION } from '@/data/sessionsWorkoutData'
+import { SESSIONS, EXERCISES_BY_SESSION, exerciseKey } from '@/data/sessionsWorkoutData'
+import { useUserPrefStore } from '@/store/userPrefStore'
 
 ChartJS.register(Title, Tooltip, Legend, LineElement, CategoryScale, LinearScale, PointElement)
 
 const store = useWorkoutStore()
+const userPref = useUserPrefStore()
 const chartsData = ref([])
 const selectedGroup = ref('PUSH')
 
@@ -31,12 +33,16 @@ const SESSION_COLORS = {
 // To avoid duplicates overall if we need a flat list, we could use a Map, but it's better to just build charts based on the selected group.
 
 const filteredCharts = computed(() => {
-  const sessionExercises = EXERCISES_BY_SESSION[selectedGroup.value] || []
-  
+  const custom = (userPref.programs[selectedGroup.value] ?? []).map((label) => ({
+    label,
+    key: exerciseKey(label),
+  }))
+  const sessionExercises = [...(EXERCISES_BY_SESSION[selectedGroup.value] || []), ...custom]
+
   // Deduplicate exercises by key (in case an exercise is added twice in the same session, though unlikely)
   const uniqueKeys = new Set()
   const uniqueExercises = []
-  
+
   for (const ex of sessionExercises) {
     if (!uniqueKeys.has(ex.key)) {
       uniqueKeys.add(ex.key)
@@ -91,12 +97,12 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="glass-card my-6 mx-auto max-w-6xl p-6 md:p-8 rounded-2xl bg-[var(--color-light)] shadow-md border border-[var(--color-border)]">
+  <div class="space-y-4">
     <!-- Header -->
-    <div class="charts-title flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
       <div>
-        <h2 class="text-2xl font-semibold">Progression des exercices (Séances)</h2>
-        <p class="text-sm text-[var(--color-muted)]">
+        <h2 class="text-3xl font-bold">Progression des exercices (Séances)</h2>
+        <p class="text-sm text-on-surface-variant">
           Visualise l'évolution de tes charges pour ce programme.
         </p>
       </div>
@@ -108,12 +114,8 @@ onMounted(async () => {
           :key="tab"
           type="button"
           @click="selectedGroup = tab"
-          :class="[
-            'px-3 py-1.5 text-xs md:text-sm rounded-full border transition !w-auto',
-            selectedGroup === tab
-              ? 'btn-save border-transparent'
-              : 'btn-edit border-[var(--color-border)]',
-          ]"
+          class="chip active-scale"
+          :class="{ 'chip-on': selectedGroup === tab }"
         >
           {{ tab }}
         </button>
@@ -125,10 +127,9 @@ onMounted(async () => {
       <div
         v-for="chart in filteredCharts"
         :key="chart.key"
-        class="glass-card bg-[var(--color-surface)] rounded-2xl p-4 flex flex-col justify-between border border-[var(--color-border)]"
-        style="min-height: 220px"
+        class="rounded-xl bg-surface-container-lowest p-4 ambient-shadow flex flex-col gap-2"
       >
-        <h3 class="text-sm font-semibold mb-2 text-[var(--color-text)]">
+        <h3 class="text-sm font-semibold mb-2 text-on-surface">
           {{ chart.label }}
         </h3>
 
@@ -141,12 +142,11 @@ onMounted(async () => {
           <span v-if="store.getBestWeight(chart.key) !== null">
             {{ store.getBestWeight(chart.key) }} kg
           </span>
-          <span v-else class="empty text-[var(--color-muted)]">Aucune donnée</span>
+          <span v-else class="text-on-surface-variant">Aucune donnée</span>
         </div>
       </div>
     </div>
   </div>
 </template>
 
-<style scoped>
-</style>
+<style scoped></style>

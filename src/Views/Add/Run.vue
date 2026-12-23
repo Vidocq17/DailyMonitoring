@@ -2,33 +2,43 @@
 import { ref, computed } from 'vue'
 import { useWorkoutStore } from '@/store/useWorkoutStore'
 import { useToast } from 'vue-toastification'
+import { useUserPrefStore } from '@/store/userPrefStore'
+import PasswordField from '@/components/PasswordField.vue'
+import { localDateTime } from '@/utils/date'
 
 const store = useWorkoutStore()
 const toast = useToast()
 
-const password = import.meta.env.VITE_PASSWORD
-const passwordCheck = ref('')
+const userPref = useUserPrefStore()
 const hasSubmitted = ref(false)
 
 const form = ref({
-  run_at: new Date().toISOString().slice(0, 16),
+  run_at: localDateTime(),
   duration: '',
   distance_km: '',
   comment: '',
 })
 
-const isPasswordInvalid = computed(
-  () => passwordCheck.value !== '' && passwordCheck.value !== password,
-)
+// Clavier numérique sans « : » : 4530 devient 45:30, 10215 devient 1:02:15
+function onDurationInput() {
+  const digits = form.value.duration.replace(/\D/g, '').slice(0, 6)
+  form.value.duration = digits.replace(/\B(?=(\d{2})+$)/g, ':')
+}
 
 function parseDurationToSeconds(input: string): number | null {
-  const parts = input.trim().split(':').map((p) => p.trim())
+  const parts = input
+    .trim()
+    .split(':')
+    .map((p) => p.trim())
+  if (parts.length === 1 && parts[0] !== '') parts.push('0') // « 45 » = 45 minutes
   if (parts.length < 2 || parts.length > 3) return null
 
   const nums = parts.map((p) => Number(p))
   if (nums.some((n) => Number.isNaN(n) || n < 0)) return null
 
-  let h = 0, m = 0, s = 0
+  let h = 0,
+    m = 0,
+    s = 0
   if (nums.length === 2) [m, s] = nums
   if (nums.length === 3) [h, m, s] = nums
 
@@ -38,17 +48,12 @@ function parseDurationToSeconds(input: string): number | null {
 
 const isFormValid = computed(() => {
   const sec = parseDurationToSeconds(form.value.duration)
-  return (
-    passwordCheck.value === password &&
-    form.value.run_at !== '' &&
-    sec !== null &&
-    sec > 0
-  )
+  return userPref.unlocked && form.value.run_at !== '' && sec !== null && sec > 0
 })
 
 const resetForm = () => {
   form.value = {
-    run_at: new Date().toISOString().slice(0, 16),
+    run_at: localDateTime(),
     duration: '',
     distance_km: '',
     comment: '',
@@ -93,64 +98,68 @@ const saveRun = async () => {
 
 <template>
   <main class="mx-auto max-w-2xl space-y-6 px-1">
-    <section class="rounded-xl bg-white p-5 ambient-shadow">
-      <label class="block text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-        Mot de passe
-        <input
-          type="password"
-          v-model="passwordCheck"
-          placeholder="••••••••"
-          class="mt-1 w-full rounded-lg border bg-surface-container-low px-4 py-2 text-sm text-on-surface outline-none focus:border-primary"
-          :class="hasSubmitted && isPasswordInvalid ? 'border-error' : 'border-transparent'"
-        />
-      </label>
-      <p v-if="isPasswordInvalid || (hasSubmitted && passwordCheck === '')" class="mt-1 text-xs text-error">
-        Mot de passe manquant ou incorrect
-      </p>
-    </section>
+    <PasswordField :show-error="hasSubmitted && !userPref.unlocked" />
 
-    <form @submit.prevent="saveRun" class="space-y-4 rounded-xl bg-white p-5 ambient-shadow">
+    <form
+      @submit.prevent="saveRun"
+      class="space-y-4 rounded-xl bg-surface-container-lowest p-5 ambient-shadow"
+    >
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <label class="flex flex-col text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+        <label
+          class="flex flex-col text-xs font-bold uppercase tracking-wide text-on-surface-variant"
+        >
           Date / heure
           <input
             type="datetime-local"
             v-model="form.run_at"
-            class="mt-1 rounded-lg border bg-surface-container-low px-3 py-2 text-sm font-medium text-on-surface outline-none"
-            :class="hasSubmitted && form.run_at === '' ? 'border-error' : 'border-transparent'"
+            class="field mt-1"
+            :class="hasSubmitted && form.run_at === '' ? '!border-error' : ''"
           />
         </label>
 
-        <label class="flex flex-col text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-          Durée (mm:ss ou hh:mm:ss)
+        <label
+          class="flex flex-col text-xs font-bold uppercase tracking-wide text-on-surface-variant"
+        >
+          Durée (tape 4530 pour 45:30)
           <input
             type="text"
             v-model="form.duration"
-            placeholder="45:30 ou 01:02:15"
-            class="mt-1 rounded-lg border bg-surface-container-low px-3 py-2 text-sm font-medium text-on-surface outline-none"
-            :class="hasSubmitted && (!form.duration || !parseDurationToSeconds(form.duration)) ? 'border-error' : 'border-transparent'"
+            inputmode="numeric"
+            @input="onDurationInput"
+            placeholder="45:30"
+            class="field mt-1"
+            :class="
+              hasSubmitted && (!form.duration || !parseDurationToSeconds(form.duration))
+                ? '!border-error'
+                : ''
+            "
           />
         </label>
 
-        <label class="flex flex-col text-xs font-bold uppercase tracking-wide text-on-surface-variant">
+        <label
+          class="flex flex-col text-xs font-bold uppercase tracking-wide text-on-surface-variant"
+        >
           Distance (km) (optionnel)
           <input
             type="number"
             v-model="form.distance_km"
-            step="0.1"
+            inputmode="decimal"
+            step="any"
             min="0"
             placeholder="10"
-            class="mt-1 rounded-lg border border-transparent bg-surface-container-low px-3 py-2 text-sm font-medium text-on-surface outline-none"
+            class="field mt-1"
           />
         </label>
 
-        <label class="flex flex-col text-xs font-bold uppercase tracking-wide text-on-surface-variant md:col-span-2">
+        <label
+          class="flex flex-col text-xs font-bold uppercase tracking-wide text-on-surface-variant md:col-span-2"
+        >
           Commentaire (optionnel)
           <input
             type="text"
             v-model="form.comment"
             placeholder="EF, fractionné, sensations..."
-            class="mt-1 rounded-lg border border-transparent bg-surface-container-low px-3 py-2 text-sm font-medium text-on-surface outline-none"
+            class="field mt-1"
           />
         </label>
       </div>

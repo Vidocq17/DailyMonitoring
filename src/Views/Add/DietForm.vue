@@ -1,18 +1,21 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useDailyStore } from '@/store/useDailyStore'
+import { useYazioStore } from '@/store/useYazioStore'
 import { useToast } from 'vue-toastification'
+import { useUserPrefStore } from '@/store/userPrefStore'
+import PasswordField from '@/components/PasswordField.vue'
+import { localDate } from '@/utils/date'
 
 const store = useDailyStore()
 const sportOptions = ['UPPER', 'LOWER', 'FULL BODY', 'CARDIO']
 const cardioOptions = ['Course', 'Marche inclinée', 'Marche']
 const toast = useToast()
-const password = import.meta.env.VITE_PASSWORD
-const passwordCheck = ref('')
+const userPref = useUserPrefStore()
 const isSubmitting = ref(false)
 
 const getDefaultForm = () => ({
-  date_du_jour: new Date().toISOString().split('T')[0],
+  date_du_jour: localDate(),
   kcal: '',
   glucides: '',
   lipides: '',
@@ -31,18 +34,70 @@ const getDefaultForm = () => ({
 const form = ref(getDefaultForm())
 const hasSubmitted = ref(false)
 
+// Saisie assistée : Yazio pré-remplit le jour, la dernière entrée se reprend en un tap
+const yazioStore = useYazioStore()
+const metrics = [
+  { key: 'poids', label: 'Poids', unit: 'kg', icon: 'scale', mode: 'decimal', step: '0.01' },
+  {
+    key: 'kcal',
+    label: 'Calories',
+    unit: 'kcal',
+    icon: 'local_fire_department',
+    mode: 'numeric',
+    step: '1',
+  },
+  { key: 'eau', label: 'Eau', unit: 'L', icon: 'water_drop', mode: 'decimal', step: '0.1' },
+  { key: 'pas', label: 'Pas', unit: '', icon: 'directions_walk', mode: 'numeric', step: '1' },
+  {
+    key: 'proteines',
+    label: 'Protéines',
+    unit: 'g',
+    icon: 'egg_alt',
+    mode: 'numeric',
+    step: 'any',
+  },
+  {
+    key: 'glucides',
+    label: 'Glucides',
+    unit: 'g',
+    icon: 'bakery_dining',
+    mode: 'numeric',
+    step: 'any',
+  },
+  { key: 'lipides', label: 'Lipides', unit: 'g', icon: 'water_full', mode: 'numeric', step: 'any' },
+]
+const lastEntry = computed(() => store.getLastEntry())
+const fromYazio = ref(false)
+
+const prefillFromYazio = () => {
+  const day = yazioStore.byDate[form.value.date_du_jour]
+  if (!day) return
+  const values = { ...day, eau: day.eau_ml == null ? null : Math.round(day.eau_ml / 100) / 10 }
+  for (const { key } of metrics) {
+    // on ne remplace jamais une valeur déjà saisie
+    if (form.value[key] === '' && values[key] != null) {
+      form.value[key] = Math.round(values[key] * 100) / 100
+      fromYazio.value = true
+    }
+  }
+}
+
+watch(() => yazioStore.entries, prefillFromYazio)
+onMounted(() => {
+  prefillFromYazio()
+  yazioStore.fetchYazio()
+  store.fetchDaily()
+})
+
 const resetForm = () => {
+  fromYazio.value = false
   form.value = getDefaultForm()
   hasSubmitted.value = false
 }
 
-const isPasswordInvalid = computed(
-  () => passwordCheck.value !== '' && passwordCheck.value !== password,
-)
-
 const isFormValid = computed(() => {
   const requiredFieldsFilled =
-    passwordCheck.value === password &&
+    userPref.unlocked &&
     form.value.kcal !== '' &&
     form.value.glucides !== '' &&
     form.value.lipides !== '' &&
@@ -52,7 +107,8 @@ const isFormValid = computed(() => {
     form.value.poids !== ''
 
   const cardioValid =
-    !form.value.cardio || (form.value.cardio && form.value.km !== '' && form.value.typeof_cardio !== '')
+    !form.value.cardio ||
+    (form.value.cardio && form.value.km !== '' && form.value.typeof_cardio !== '')
 
   return requiredFieldsFilled && cardioValid
 })
@@ -79,7 +135,8 @@ const saveEntry = async () => {
       seance: form.value.sport && form.value.seance !== '' ? form.value.seance : null,
       cardio: form.value.cardio,
       km: form.value.cardio && form.value.km !== '' ? Number(form.value.km) : null,
-      typeof_cardio: form.value.cardio && form.value.typeof_cardio !== '' ? form.value.typeof_cardio : null,
+      typeof_cardio:
+        form.value.cardio && form.value.typeof_cardio !== '' ? form.value.typeof_cardio : null,
       abdos: form.value.abdos,
     }
 
@@ -99,120 +156,77 @@ const saveEntry = async () => {
 <template>
   <main class="mx-auto max-w-2xl space-y-8 px-5 pt-4">
     <section class="space-y-1">
-      <h2 class="text-2xl font-bold text-on-surface">Mon suivi du jour</h2>
+      <h2 class="text-3xl font-bold text-on-surface">Mon suivi du jour</h2>
       <p class="text-sm text-on-surface-variant opacity-70">
         Enregistre tes métriques du jour pour rester sur la bonne voie.
       </p>
     </section>
 
-    <!-- Mot de passe -->
-    <section class="rounded-xl bg-white p-5 ambient-shadow">
-      <label class="block text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-        Mot de passe
-        <input
-          type="password"
-          v-model="passwordCheck"
-          placeholder="••••••••"
-          class="mt-1 w-full rounded-lg border bg-surface-container-low px-4 py-2 text-sm text-on-surface outline-none transition-colors focus:border-primary"
-          :class="hasSubmitted && isPasswordInvalid ? 'border-error' : 'border-transparent'"
-        />
-      </label>
-      <p v-if="isPasswordInvalid || (hasSubmitted && passwordCheck === '')" class="mt-1 text-xs text-error">
-        Mot de passe manquant ou incorrect
-      </p>
-    </section>
+    <PasswordField :show-error="hasSubmitted && !userPref.unlocked" />
 
     <form class="space-y-6" @submit.prevent="saveEntry">
-      <!-- Métriques principales -->
-      <div class="grid grid-cols-2 gap-4">
-        <label class="rounded-xl border bg-white p-5 ambient-shadow transition-colors focus-within:border-primary/30" :class="hasSubmitted && form.poids === '' ? 'border-error' : 'border-transparent'">
-          <div class="mb-2 flex items-start justify-between">
-            <span class="material-symbols-outlined text-[20px] text-primary">scale</span>
-            <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Poids</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <input v-model="form.poids" type="number" step="0.01" placeholder="00.0" class="w-full border-none bg-transparent p-0 text-xl font-bold text-on-surface outline-none placeholder:opacity-30" />
-            <span class="text-xs font-semibold text-on-surface-variant">kg</span>
-          </div>
-        </label>
-
-        <label class="rounded-xl border bg-white p-5 ambient-shadow transition-colors focus-within:border-primary/30" :class="hasSubmitted && form.kcal === '' ? 'border-error' : 'border-transparent'">
-          <div class="mb-2 flex items-start justify-between">
-            <span class="material-symbols-outlined text-[20px] text-primary">local_fire_department</span>
-            <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Calories</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <input v-model="form.kcal" type="number" placeholder="0" class="w-full border-none bg-transparent p-0 text-xl font-bold text-on-surface outline-none placeholder:opacity-30" />
-            <span class="text-xs font-semibold text-on-surface-variant">kcal</span>
-          </div>
-        </label>
-
-        <label class="rounded-xl border bg-white p-5 ambient-shadow transition-colors focus-within:border-primary/30" :class="hasSubmitted && form.eau === '' ? 'border-error' : 'border-transparent'">
-          <div class="mb-2 flex items-start justify-between">
-            <span class="material-symbols-outlined text-[20px] text-primary">water_drop</span>
-            <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Eau</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <input v-model="form.eau" type="number" step="0.1" placeholder="0.0" class="w-full border-none bg-transparent p-0 text-xl font-bold text-on-surface outline-none placeholder:opacity-30" />
-            <span class="text-xs font-semibold text-on-surface-variant">L</span>
-          </div>
-        </label>
-
-        <label class="rounded-xl border bg-white p-5 ambient-shadow transition-colors focus-within:border-primary/30" :class="hasSubmitted && form.pas === '' ? 'border-error' : 'border-transparent'">
-          <div class="mb-2 flex items-start justify-between">
-            <span class="material-symbols-outlined text-[20px] text-primary">directions_walk</span>
-            <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">Pas</span>
-          </div>
-          <div class="flex items-baseline gap-1">
-            <input v-model="form.pas" type="number" placeholder="0" class="w-full border-none bg-transparent p-0 text-xl font-bold text-on-surface outline-none placeholder:opacity-30" />
-          </div>
-        </label>
-      </div>
-
-      <!-- Macros -->
-      <div class="space-y-3">
-        <h3 class="px-1 text-xs font-bold uppercase tracking-widest text-on-surface-variant">Macronutriments</h3>
-        <div class="space-y-3">
-          <div class="flex items-center gap-4 rounded-xl border bg-surface-container-low px-4 py-3 transition-all focus-within:border-primary/30 focus-within:bg-white" :class="hasSubmitted && form.glucides === '' ? 'border-error' : 'border-transparent'">
-            <span class="h-8 w-2 rounded-full bg-tertiary-fixed-dim"></span>
-            <div class="flex-1">
-              <label class="mb-0.5 block text-[11px] font-semibold text-on-surface-variant">Glucides</label>
-              <input v-model="form.glucides" type="number" placeholder="0" class="h-6 w-full border-none bg-transparent p-0 font-bold text-on-surface outline-none" />
-            </div>
-            <span class="text-xs font-semibold text-outline">g</span>
-          </div>
-
-          <div class="flex items-center gap-4 rounded-xl border bg-surface-container-low px-4 py-3 transition-all focus-within:border-primary/30 focus-within:bg-white" :class="hasSubmitted && form.proteines === '' ? 'border-error' : 'border-transparent'">
-            <span class="h-8 w-2 rounded-full bg-secondary-fixed"></span>
-            <div class="flex-1">
-              <label class="mb-0.5 block text-[11px] font-semibold text-on-surface-variant">Protéines</label>
-              <input v-model="form.proteines" type="number" placeholder="0" class="h-6 w-full border-none bg-transparent p-0 font-bold text-on-surface outline-none" />
-            </div>
-            <span class="text-xs font-semibold text-outline">g</span>
-          </div>
-
-          <div class="flex items-center gap-4 rounded-xl border bg-surface-container-low px-4 py-3 transition-all focus-within:border-primary/30 focus-within:bg-white" :class="hasSubmitted && form.lipides === '' ? 'border-error' : 'border-transparent'">
-            <span class="h-8 w-2 rounded-full bg-error-container"></span>
-            <div class="flex-1">
-              <label class="mb-0.5 block text-[11px] font-semibold text-on-surface-variant">Lipides</label>
-              <input v-model="form.lipides" type="number" placeholder="0" class="h-6 w-full border-none bg-transparent p-0 font-bold text-on-surface outline-none" />
-            </div>
-            <span class="text-xs font-semibold text-outline">g</span>
-          </div>
+      <p v-if="fromYazio" class="text-sm font-semibold text-secondary">
+        Valeurs pré-remplies depuis Yazio, vérifie puis enregistre.
+      </p>
+      <div class="grid grid-cols-2 gap-3">
+        <div
+          v-for="m in metrics"
+          :key="m.key"
+          class="rounded-xl border bg-surface-container-lowest p-4 ambient-shadow transition-colors focus-within:border-primary"
+          :class="[
+            hasSubmitted && form[m.key] === '' ? 'border-error' : 'border-transparent',
+            m.key === 'poids' && 'col-span-2',
+          ]"
+        >
+          <label class="block">
+            <span class="flex items-center gap-2 text-sm font-semibold text-on-surface-variant">
+              <span class="material-symbols-outlined text-[20px] text-primary">{{ m.icon }}</span>
+              {{ m.label }}
+            </span>
+            <span class="flex items-baseline gap-1">
+              <input
+                v-model="form[m.key]"
+                type="number"
+                :inputmode="m.mode"
+                :step="m.step"
+                min="0"
+                placeholder="0"
+                class="w-full min-w-0 bg-transparent font-display text-4xl font-bold text-on-surface outline-none placeholder:opacity-30"
+                @focus="$event.target.select()"
+              />
+              <span class="text-sm font-semibold text-on-surface-variant">{{ m.unit }}</span>
+            </span>
+          </label>
+          <button
+            v-if="form[m.key] === '' && lastEntry?.[m.key] != null"
+            type="button"
+            class="min-h-9 text-xs font-bold text-primary"
+            @click="form[m.key] = lastEntry[m.key]"
+          >
+            Reprendre {{ lastEntry[m.key] }} {{ m.unit }}
+          </button>
         </div>
       </div>
 
       <!-- Activité physique -->
       <div class="space-y-3">
-        <h3 class="px-1 text-xs font-bold uppercase tracking-widest text-on-surface-variant">Activité physique</h3>
+        <h3 class="px-1 text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+          Activité physique
+        </h3>
 
-        <label class="flex flex-col gap-3 rounded-xl bg-white p-4 ambient-shadow">
+        <label
+          class="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-4 ambient-shadow"
+        >
           <div class="flex cursor-pointer items-center justify-between">
             <span class="flex items-center gap-3 font-semibold text-on-surface">
               <span class="material-symbols-outlined text-secondary">fitness_center</span>
               Séance de sport effectuée
             </span>
-            <input type="checkbox" v-model="form.sport" class="h-6 w-6 rounded-md accent-secondary" />
+            <input
+              type="checkbox"
+              v-model="form.sport"
+              class="h-6 w-6 rounded-md accent-secondary"
+            />
           </div>
           <select
             v-if="form.sport"
@@ -220,17 +234,25 @@ const saveEntry = async () => {
             class="w-full rounded-lg border-none bg-surface-container-low px-3 py-2 text-sm text-on-surface outline-none"
           >
             <option value="">Type de séance (optionnel)</option>
-            <option v-for="option in sportOptions" :key="option" :value="option">{{ option }}</option>
+            <option v-for="option in sportOptions" :key="option" :value="option">
+              {{ option }}
+            </option>
           </select>
         </label>
 
-        <label class="flex flex-col gap-3 rounded-xl bg-white p-4 ambient-shadow">
+        <label
+          class="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-4 ambient-shadow"
+        >
           <div class="flex cursor-pointer items-center justify-between">
             <span class="flex items-center gap-3 font-semibold text-on-surface">
               <span class="material-symbols-outlined text-primary">directions_run</span>
               Cardio effectué
             </span>
-            <input type="checkbox" v-model="form.cardio" class="h-6 w-6 rounded-md accent-primary" />
+            <input
+              type="checkbox"
+              v-model="form.cardio"
+              class="h-6 w-6 rounded-md accent-primary"
+            />
           </div>
           <div v-if="form.cardio" class="grid grid-cols-2 gap-3">
             <input
@@ -244,15 +266,21 @@ const saveEntry = async () => {
             <select
               v-model="form.typeof_cardio"
               class="rounded-lg border bg-surface-container-low px-3 py-2 text-sm text-on-surface outline-none"
-              :class="hasSubmitted && form.typeof_cardio === '' ? 'border-error' : 'border-transparent'"
+              :class="
+                hasSubmitted && form.typeof_cardio === '' ? 'border-error' : 'border-transparent'
+              "
             >
               <option value="">Type</option>
-              <option v-for="option in cardioOptions" :key="option" :value="option">{{ option }}</option>
+              <option v-for="option in cardioOptions" :key="option" :value="option">
+                {{ option }}
+              </option>
             </select>
           </div>
         </label>
 
-        <label class="flex cursor-pointer items-center justify-between rounded-xl bg-white p-4 ambient-shadow">
+        <label
+          class="flex cursor-pointer items-center justify-between rounded-xl bg-surface-container-lowest p-4 ambient-shadow"
+        >
           <span class="flex items-center gap-3 font-semibold text-on-surface">
             <span class="material-symbols-outlined text-tertiary">self_improvement</span>
             Abdos faits

@@ -83,3 +83,11 @@ Object.values(EXERCISES_BY_SESSION).forEach((sessionList) => {
     SESSION_LABEL_TO_KEY[ex.label] = ex.key
   })
 })
+
+const normalize = (s: string) => s.trim().toLowerCase()
+
+// Un exercice saisi à la main est stocké sous son nom ; un nom connu retrouve sa clé (et son historique)
+export function exerciseKey(label: string): string {
+  const known = Object.entries(SESSION_LABEL_TO_KEY).find(([l]) => normalize(l) === normalize(label))
+  return known ? (known[1] as string) : label.trim()
+}
