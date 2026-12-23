@@ -80,10 +80,6 @@ export const useWorkoutStore = defineStore('workout', {
       await this.fetchWeights()
     },
 
-    getBestWeight(exerciseKey: string): number | null {
-      return bestOf(this.entries, exerciseKey)
-    },
-
     async fetchRuns(): Promise<void> {
       const { data, error } = await supabase
         .from('runs')

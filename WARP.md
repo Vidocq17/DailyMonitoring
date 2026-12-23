@@ -41,7 +41,7 @@ The application uses Pinia for state management with three main stores in `src/s
 - **`useWorkoutStore.ts`**: Manages workout weights and running data
   - Interacts with `workout_weights` and `runs` Supabase tables
   - Key methods: `fetchWeights()`, `addWeights()`, `fetchRuns()`, `addRun()`
-  - Getters: `getExerciseWeights()`, `getBestWeight()`
+  - Getters: `getExerciseWeights()`
   
 - **`userPrefStore.ts`**: Manages user preferences (e.g., dark mode)
 
@@ -119,7 +119,7 @@ Most exercises track maximum weight as progress, but two exercises track minimum
 - `dips_assistes` (assisted dips)
 - `tractions_assistees` (assisted pull-ups)
 
-This is handled in `useWorkoutStore.ts` `getBestWeight()` getter.
+This is handled in `useWorkoutStore.ts` `bestOf()` helper.
 
 ### Node Version
 Requires Node.js `^20.19.0 || >=22.12.0` (see `package.json` engines)
