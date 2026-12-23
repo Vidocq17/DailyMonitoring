@@ -82,7 +82,9 @@ Views are in `src/Views/` with sub-components organized by feature:
 Client configured in `supabaseClient.ts` using environment variables:
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_KEY`
-- `VITE_PASSWORD` (app-specific authentication)
+
+Accès : Supabase Auth + RLS réservées au compte marqué `app_metadata.owner` (`supabase/rls_app_tables.sql`).
+Le script Yazio et le serveur MCP se connectent avec ce compte (`OWNER_EMAIL` / `OWNER_PASSWORD` dans `.env.local`, jamais préfixés `VITE_`).
 
 **Tables:**
 - `daily_monitoring` - Daily diet and activity entries

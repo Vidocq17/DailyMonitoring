@@ -2,7 +2,7 @@
   "mcpServers": {
     "daily-monitoring": {
       "command": "node",
-      "args": ["--env-file=.env", "mcp/index.ts"]
+      "args": ["--env-file=.env", "--env-file-if-exists=.env.local", "mcp/index.ts"]
     }
   }
 }

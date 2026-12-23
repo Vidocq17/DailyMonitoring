@@ -12,6 +12,17 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY)
 
+// Les RLS n'autorisent que le compte propriétaire
+const { OWNER_EMAIL, OWNER_PASSWORD } = process.env
+if (!OWNER_EMAIL || !OWNER_PASSWORD) {
+  throw new Error('OWNER_EMAIL / OWNER_PASSWORD manquants (.env.local)')
+}
+const { error: authError } = await supabase.auth.signInWithPassword({
+  email: OWNER_EMAIL,
+  password: OWNER_PASSWORD,
+})
+if (authError) throw new Error(`Connexion Supabase échouée : ${authError.message}`)
+
 const server = new McpServer({
   name: 'daily-monitoring-mcp',
   version: '0.0.0',
