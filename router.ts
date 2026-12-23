@@ -18,5 +18,7 @@ export const router = createRouter({
       meta: { public: true },
     },
     { path: '/bilan', redirect: '/' },
+    // URL inconnue : accueil plutôt qu'une page blanche
+    { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
