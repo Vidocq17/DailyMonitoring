@@ -21,7 +21,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,8 +83,7 @@ def yazio_login(email: str, password: str) -> str:
 
 
 def yget(token: str, path: str):
-    status, resp = http("GET", f"{API}{path}", {"Authorization": f"Bearer {token}"})
-    return status, resp
+    return http("GET", f"{API}{path}", {"Authorization": f"Bearer {token}"})
 
 
 def load_product_cache() -> dict:
@@ -148,8 +147,8 @@ def day_nutrition(token: str, day: str, cache: dict) -> dict:
         if pid and amount:
             info = product_nutrients(token, str(pid), cache)
             if info:
-                for key, col in (("kcal", "kcal"), ("carb", "carb"), ("fat", "fat"), ("protein", "protein")):
-                    v = info.get(col)
+                for key in totals:
+                    v = info.get(key)
                     if v is not None:
                         totals[key] += v * float(amount)
                         found = True
@@ -245,9 +244,6 @@ def day_fasting(token: str, day: str):
         start, end = p.get("start"), p.get("end")
         if start and end and str(start)[:10] == day:
             try:
-                from datetime import datetime
-
-                fmt = "%Y-%m-%dT%H:%M:%S"
                 total_h += (datetime.fromisoformat(str(end)) - datetime.fromisoformat(str(start))).total_seconds() / 3600
             except ValueError:
                 pass

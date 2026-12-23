@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
 import { supabase } from '../../supabaseClient'
-import type { WorkoutEntry, ExerciseKey } from '@/types'
+import type { WorkoutEntry } from '@/types'
+import { load, save } from '@/utils/storage'
 
-const WORKOUT_STORAGE_KEY = 'workout_entries_v1'
+const KEY = 'workout_entries_v1'
 
 type RunRow = {
   id: string
@@ -12,31 +13,10 @@ type RunRow = {
   created_at: string
 }
 
-function loadInitialWorkoutEntries(): WorkoutEntry[] {
-  if (typeof window === 'undefined') return []
-  const raw = localStorage.getItem(WORKOUT_STORAGE_KEY)
-  if (!raw) return []
-  try {
-    return JSON.parse(raw) as WorkoutEntry[]
-  } catch {
-    console.warn('Impossible de parser workout_entries_v1 depuis localStorage')
-    return []
-  }
-}
-
-function persistWorkoutEntries(entries: WorkoutEntry[]): void {
-  if (typeof window === 'undefined') return
-  try {
-    localStorage.setItem(WORKOUT_STORAGE_KEY, JSON.stringify(entries))
-  } catch (e) {
-    console.warn('Impossible de sauvegarder les workout entries en localStorage', e)
-  }
-}
-
 export const useWorkoutStore = defineStore('workout', {
   state: () => ({
-    entries: loadInitialWorkoutEntries() as WorkoutEntry[],
-    runs: [] as RunRow[], // ✅ jamais undefined
+    entries: load<WorkoutEntry[]>(KEY, []),
+    runs: [] as RunRow[],
   }),
 
   actions: {
@@ -65,30 +45,27 @@ export const useWorkoutStore = defineStore('workout', {
       }
 
       this.entries = allEntries
-      persistWorkoutEntries(this.entries)
+      save(KEY, this.entries)
     },
 
-    getExerciseWeights(exerciseKey: ExerciseKey): WorkoutEntry[] {
+    getExerciseWeights(exerciseKey: string): WorkoutEntry[] {
       return this.entries
         .filter((e) => e.exercise_name === exerciseKey)
         .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
     },
 
-    async addWeight(exerciseKey: ExerciseKey, weight: number): Promise<void> {
-      const { error } = await supabase.from('workout_weights').insert({
-        exercise_name: exerciseKey,
-        weight: Number(weight),
-      })
+    async addWeights(rows: { exercise_name: string; weight: number }[]): Promise<void> {
+      const { error } = await supabase.from('workout_weights').insert(rows)
 
       if (error) {
-        console.error('Erreur addWeight:', error)
-        throw new Error(`Erreur lors de l'enregistrement de ${exerciseKey} : ${error.message}`)
+        console.error('Erreur addWeights:', error)
+        throw new Error(`Erreur lors de l'enregistrement de la séance : ${error.message}`)
       }
 
       await this.fetchWeights()
     },
 
-    getBestWeight(exerciseKey: ExerciseKey): number | null {
+    getBestWeight(exerciseKey: string): number | null {
       const weights = this.entries
         .filter((e) => e.exercise_name === exerciseKey)
         .map((e) => e.weight)
@@ -101,7 +78,6 @@ export const useWorkoutStore = defineStore('workout', {
       return Math.min(...weights)
     },
 
-    // ✅ RUNS (nouveau)
     async fetchRuns(): Promise<void> {
       const { data, error } = await supabase
         .from('runs')
@@ -135,19 +111,7 @@ export const useWorkoutStore = defineStore('workout', {
         throw new Error(`Erreur lors de l'enregistrement de la course : ${error.message}`)
       }
 
-      // ✅ optionnel mais pratique : refresh direct
       await this.fetchRuns()
-    },
-  },
-
-  getters: {
-    bestPaceSecPerKm: (state): number | null => {
-      const paces = (state.runs ?? [])
-        .filter((r) => typeof r.distance_km === 'number' && r.distance_km > 0)
-        .map((r) => r.duration_sec / r.distance_km)
-
-      if (!paces.length) return null
-      return Math.min(...paces)
     },
   },
 })

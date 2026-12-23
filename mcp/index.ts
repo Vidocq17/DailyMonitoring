@@ -28,6 +28,10 @@ const server = new McpServer({
   version: '0.0.0',
 })
 
+function reply({ data, error }: { data: unknown; error: { message: string } | null }) {
+  return error ? asError(error.message) : asJson(data)
+}
+
 function asJson(data: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] }
 }
@@ -76,9 +80,7 @@ server.registerTool(
     if (from) query = query.gte('date_du_jour', from)
     if (to) query = query.lte('date_du_jour', to)
 
-    const { data, error } = await query
-    if (error) return asError(error.message)
-    return asJson(data)
+    return reply(await query)
   },
 )
 
@@ -95,9 +97,7 @@ server.registerTool(
     let query = supabase.from('workout_weights').select('*').order('created_at', { ascending: false }).limit(limit)
     if (exercise_name) query = query.eq('exercise_name', exercise_name)
 
-    const { data, error } = await query
-    if (error) return asError(error.message)
-    return asJson(data)
+    return reply(await query)
   },
 )
 
@@ -109,16 +109,8 @@ server.registerTool(
       limit: z.number().int().positive().max(200).default(30),
     },
   },
-  async ({ limit }) => {
-    const { data, error } = await supabase
-      .from('runs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(limit)
-
-    if (error) return asError(error.message)
-    return asJson(data)
-  },
+  async ({ limit }) =>
+    reply(await supabase.from('runs').select('*').order('created_at', { ascending: false }).limit(limit)),
 )
 
 const transport = new StdioServerTransport()

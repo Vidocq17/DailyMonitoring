@@ -1,34 +1,13 @@
 import { defineStore } from 'pinia'
 import { supabase } from '../../supabaseClient'
 import type { DailyEntry } from '@/types'
+import { load, save } from '@/utils/storage'
 
-const DAILY_STORAGE_KEY = 'daily_entries_v1'
-
-function loadInitialEntriesFromStorage(): DailyEntry[] {
-  if (typeof window === 'undefined') return []
-  const raw = localStorage.getItem(DAILY_STORAGE_KEY)
-  if (!raw) return []
-  try {
-    return JSON.parse(raw) as DailyEntry[]
-  } catch {
-    console.warn('Impossible de parser daily_entries_v1 depuis localStorage')
-    return []
-  }
-}
-
-function persistEntries(entries: DailyEntry[]): void {
-  if (typeof window === 'undefined') return
-  try {
-    localStorage.setItem(DAILY_STORAGE_KEY, JSON.stringify(entries))
-  } catch (e) {
-    console.warn('Impossible de sauvegarder les daily entries en localStorage', e)
-  }
-}
+const KEY = 'daily_entries_v1'
 
 export const useDailyStore = defineStore('daily', {
   state: () => ({
-    // 🔥 au premier chargement, on essaie de charger depuis localStorage
-    entries: loadInitialEntriesFromStorage() as DailyEntry[],
+    entries: load<DailyEntry[]>(KEY, []),
   }),
 
   actions: {
@@ -46,14 +25,11 @@ export const useDailyStore = defineStore('daily', {
       }
 
       this.entries = (data as DailyEntry[]) || []
-      persistEntries(this.entries)
+      save(KEY, this.entries)
     },
 
     async addDaily(newEntry: Omit<DailyEntry, 'id'>): Promise<void> {
-      const { data, error } = await supabase
-        .from('daily_monitoring')
-        .insert(newEntry)
-        .select()
+      const { data, error } = await supabase.from('daily_monitoring').insert(newEntry).select()
 
       if (error) {
         console.error(error)
@@ -62,15 +38,12 @@ export const useDailyStore = defineStore('daily', {
 
       if (data && data.length > 0) {
         this.entries.push(data[0] as DailyEntry)
-        persistEntries(this.entries)
+        save(KEY, this.entries)
       }
     },
 
     async deleteDaily(id: number): Promise<void> {
-      const { error } = await supabase
-        .from('daily_monitoring')
-        .delete()
-        .eq('id', id)
+      const { error } = await supabase.from('daily_monitoring').delete().eq('id', id)
 
       if (error) {
         console.error('Erreur suppression :', error)
@@ -78,31 +51,13 @@ export const useDailyStore = defineStore('daily', {
       }
 
       this.entries = this.entries.filter((entry) => entry.id !== id)
-      persistEntries(this.entries)
-    },
-
-    getLastWeight(): number | null {
-      if (!this.entries.length) return null
-
-      return (
-        [...this.entries].sort(
-          (a, b) =>
-            new Date(b.date_du_jour).getTime() -
-            new Date(a.date_du_jour).getTime(),
-        )[0].poids ?? null
-      )
+      save(KEY, this.entries)
     },
 
     getLastEntry(): DailyEntry | null {
       if (!this.entries.length) return null
 
-      return (
-        [...this.entries].sort(
-          (a, b) =>
-            new Date(b.date_du_jour).getTime() -
-            new Date(a.date_du_jour).getTime(),
-        )[0] ?? null
-      )
+      return [...this.entries].sort((a, b) => b.date_du_jour.localeCompare(a.date_du_jour))[0]
     },
   },
 })

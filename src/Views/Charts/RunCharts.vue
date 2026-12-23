@@ -1,82 +1,50 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue'
 import { useWorkoutStore } from '@/store/useWorkoutStore'
-import {
-  Chart as ChartJS,
-  Title,
-  Tooltip,
-  Legend,
-  LineElement,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-} from 'chart.js'
+import { shortDate } from '@/utils/date'
 import { Line } from 'vue-chartjs'
 
-ChartJS.register(Title, Tooltip, Legend, LineElement, CategoryScale, LinearScale, PointElement)
-
 const store = useWorkoutStore()
-const mode = ref<'duration' | 'pace' | 'distance'>('distance')
 
-const runs = computed(() => store.runs ?? [])
+type Run = (typeof store.runs)[number]
+const round2 = (n: number) => Math.round(n * 100) / 100
 
-const labels = computed(() =>
-  runs.value.map((r) =>
-    new Date(r.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }),
-  ),
-)
+const modes = {
+  distance: {
+    button: 'Distance',
+    label: 'Distance (km)',
+    value: (r: Run) => (r.distance_km ? round2(r.distance_km) : null),
+  },
+  duration: {
+    button: 'Durée',
+    label: 'Durée (min)',
+    value: (r: Run) => Math.round(r.duration_sec / 6) / 10,
+  },
+  pace: {
+    button: 'Allure',
+    label: 'Allure (min/km)',
+    value: (r: Run) => (r.distance_km > 0 ? round2(r.duration_sec / r.distance_km / 60) : null),
+  },
+}
+const mode = ref<keyof typeof modes>('distance')
 
-const durationMinutes = computed(() =>
-  runs.value.map((r) => Math.round((r.duration_sec / 60) * 10) / 10),
-)
-
-const paceMinPerKm = computed(() =>
-  runs.value.map((r) => {
-    if (!r.distance_km || r.distance_km <= 0) return null
-    const secPerKm = r.duration_sec / r.distance_km
-    return Math.round((secPerKm / 60) * 100) / 100
-  }),
-)
-
-const distanceKm = computed(() =>
-  runs.value.map((r) => (r.distance_km ? Math.round(r.distance_km * 100) / 100 : null)),
-)
-
-const chartData = computed(() => {
-  let dataset
-
-  if (mode.value === 'duration') {
-    dataset = { label: 'Durée (min)', data: durationMinutes.value }
-  } else if (mode.value === 'distance') {
-    dataset = { label: 'Distance (km)', data: distanceKm.value }
-  } else {
-    dataset = { label: 'Allure (min/km)', data: paceMinPerKm.value }
-  }
-
-  return {
-    labels: labels.value,
-    datasets: [
-      {
-        ...dataset,
-        borderColor: 'rgb(54, 162, 235)',
-        backgroundColor: 'rgba(54, 162, 235, 0.2)',
-        fill: true,
-        tension: 0.25,
-        spanGaps: true,
-      },
-    ],
-  }
-})
-
-const chartOptions = computed(() => ({
-  responsive: true,
-  maintainAspectRatio: false,
-  plugins: { legend: { display: true } },
+const chartData = computed(() => ({
+  labels: store.runs.map((r) => shortDate(r.created_at)),
+  datasets: [
+    {
+      label: modes[mode.value].label,
+      data: store.runs.map(modes[mode.value].value),
+      borderColor: 'rgb(54, 162, 235)',
+      backgroundColor: 'rgba(54, 162, 235, 0.2)',
+      tension: 0.25,
+      spanGaps: true,
+    },
+  ],
 }))
 
-onMounted(async () => {
-  await store.fetchRuns()
-})
+const chartOptions = { responsive: true, maintainAspectRatio: false }
+
+onMounted(() => store.fetchRuns())
 </script>
 
 <template>
@@ -91,34 +59,20 @@ onMounted(async () => {
 
       <div class="flex flex-wrap gap-2">
         <button
+          v-for="(m, key) in modes"
+          :key="key"
           type="button"
-          @click="mode = 'distance'"
           class="chip active-scale"
-          :class="{ 'chip-on': mode === 'distance' }"
+          :class="{ 'chip-on': mode === key }"
+          @click="mode = key"
         >
-          Distance
-        </button>
-        <button
-          type="button"
-          @click="mode = 'duration'"
-          class="chip active-scale"
-          :class="{ 'chip-on': mode === 'duration' }"
-        >
-          Durée
-        </button>
-        <button
-          type="button"
-          @click="mode = 'pace'"
-          class="chip active-scale"
-          :class="{ 'chip-on': mode === 'pace' }"
-        >
-          Allure
+          {{ m.button }}
         </button>
       </div>
     </div>
 
     <div class="rounded-xl bg-surface-container-lowest p-4 ambient-shadow">
-      <div v-if="runs.length" class="h-72">
+      <div v-if="store.runs.length" class="h-72">
         <Line :data="chartData" :options="chartOptions" />
       </div>
 

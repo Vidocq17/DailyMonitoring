@@ -1,41 +1,36 @@
-<script setup>
-import { ref } from 'vue'
+<script setup lang="ts">
+import { shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import History from '@/History.vue'
 import DietCharts from './Charts/DietCharts.vue'
-import WorkoutChartsPPL from './Charts/WorkoutChartsPPL.vue'
-import WorkoutChartsSplit from './Charts/WorkoutChartsSplit.vue'
 import WorkoutChartsSessions from './Charts/WorkoutChartsSessions.vue'
 import RunCharts from './Charts/RunCharts.vue'
 
-const selectedTab = ref(useRoute().query.tab === 'history' ? 'history' : 'daily')
+const tabs = [
+  { key: 'daily', label: 'Régime', view: DietCharts },
+  { key: 'sport', label: 'Muscu', view: WorkoutChartsSessions },
+  { key: 'run', label: 'Course', view: RunCharts },
+  { key: 'history', label: 'Historique', view: History },
+]
+
+const selected = shallowRef(tabs[useRoute().query.tab === 'history' ? 3 : 0])
 </script>
 
 <template>
   <main class="mx-auto max-w-6xl space-y-4 px-5 pt-4">
     <div class="flex flex-wrap justify-center gap-2">
       <button
-        v-for="[key, label] in [
-          ['daily', 'Régime'],
-          ['sportSessions', 'Muscu'],
-          ['run', 'Course'],
-          ['history', 'Historique'],
-        ]"
-        :key="key"
+        v-for="tab in tabs"
+        :key="tab.key"
         type="button"
         class="chip active-scale"
-        :class="{ 'chip-on': selectedTab === key }"
-        @click="selectedTab = key"
+        :class="{ 'chip-on': selected.key === tab.key }"
+        @click="selected = tab"
       >
-        {{ label }}
+        {{ tab.label }}
       </button>
     </div>
 
-    <DietCharts v-if="selectedTab === 'daily'" />
-    <WorkoutChartsPPL v-if="selectedTab === 'sport'" />
-    <WorkoutChartsSplit v-if="selectedTab === 'sportSplit'" />
-    <WorkoutChartsSessions v-if="selectedTab === 'sportSessions'" />
-    <RunCharts v-if="selectedTab === 'run'" />
-    <History v-if="selectedTab === 'history'" />
+    <component :is="selected.view" :key="selected.key" />
   </main>
 </template>

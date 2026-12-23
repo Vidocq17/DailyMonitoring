@@ -3,19 +3,15 @@ import Charts from '@/Views/Charts.vue'
 import Add from '@/Views/Add.vue'
 import Workout from '@/Views/Workout.vue'
 import Bilan from '@/Views/Bilan.vue'
-// import WinterArc from '@/Views/WinterArc.vue'
-
-const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'Home', component: Bilan },
-  { path: '/add', component: Add },
-  { path: '/workout', component: Workout },
-  { path: '/history', redirect: '/stats?tab=history' },
-  { path: '/stats', component: Charts },
-  { path: '/bilan', redirect: '/' },
-  // { path: '/winter-arc', component: WinterArc },
-]
 
 export const router = createRouter({
   history: createWebHistory(),
-  routes,
+  routes: [
+    { path: '/', name: 'Home', component: Bilan },
+    { path: '/add', component: Add },
+    { path: '/workout', component: Workout },
+    { path: '/history', redirect: '/stats?tab=history' },
+    { path: '/stats', component: Charts },
+    { path: '/bilan', redirect: '/' },
+  ],
 })

@@ -96,21 +96,12 @@ const resetForm = () => {
 }
 
 const isFormValid = computed(() => {
-  const requiredFieldsFilled =
+  const { cardio, km, typeof_cardio } = form.value
+  return (
     userPref.unlocked &&
-    form.value.kcal !== '' &&
-    form.value.glucides !== '' &&
-    form.value.lipides !== '' &&
-    form.value.proteines !== '' &&
-    form.value.pas !== '' &&
-    form.value.eau !== '' &&
-    form.value.poids !== ''
-
-  const cardioValid =
-    !form.value.cardio ||
-    (form.value.cardio && form.value.km !== '' && form.value.typeof_cardio !== '')
-
-  return requiredFieldsFilled && cardioValid
+    metrics.every(({ key }) => form.value[key] !== '') &&
+    (!cardio || (km !== '' && typeof_cardio !== ''))
+  )
 })
 
 const saveEntry = async () => {
@@ -122,25 +113,15 @@ const saveEntry = async () => {
 
   isSubmitting.value = true
   try {
-    const payload = {
-      date_du_jour: form.value.date_du_jour,
-      kcal: Number(form.value.kcal),
-      glucides: Number(form.value.glucides),
-      lipides: Number(form.value.lipides),
-      proteines: Number(form.value.proteines),
-      pas: Number(form.value.pas),
-      eau: Number(form.value.eau),
-      poids: Number(form.value.poids),
-      sport: form.value.sport,
-      seance: form.value.sport && form.value.seance !== '' ? form.value.seance : null,
-      cardio: form.value.cardio,
-      km: form.value.cardio && form.value.km !== '' ? Number(form.value.km) : null,
-      typeof_cardio:
-        form.value.cardio && form.value.typeof_cardio !== '' ? form.value.typeof_cardio : null,
-      abdos: form.value.abdos,
-    }
+    const { sport, seance, cardio, km, typeof_cardio } = form.value
 
-    await store.addDaily(payload)
+    await store.addDaily({
+      ...form.value,
+      ...Object.fromEntries(metrics.map(({ key }) => [key, Number(form.value[key])])),
+      seance: (sport && seance) || null,
+      km: cardio && km !== '' ? Number(km) : null,
+      typeof_cardio: (cardio && typeof_cardio) || null,
+    })
     toast.success('Entrée enregistrée ✅')
     resetForm()
     window.scrollTo({ top: 0, behavior: 'smooth' })

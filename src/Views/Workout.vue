@@ -17,28 +17,21 @@ const selectedTab = ref('sport')
 
     <div class="flex gap-1 rounded-xl bg-surface-container-low p-1">
       <button
+        v-for="[key, label] in [
+          ['sport', 'Musculation'],
+          ['run', 'Course'],
+        ]"
+        :key="key"
         type="button"
-        @click="selectedTab = 'sport'"
         class="flex-1 rounded-lg py-2 text-sm font-bold transition-colors"
         :class="
-          selectedTab === 'sport'
+          selectedTab === key
             ? 'bg-surface-container-lowest text-primary shadow-sm'
             : 'text-on-surface-variant'
         "
+        @click="selectedTab = key"
       >
-        Musculation
-      </button>
-      <button
-        type="button"
-        @click="selectedTab = 'run'"
-        class="flex-1 rounded-lg py-2 text-sm font-bold transition-colors"
-        :class="
-          selectedTab === 'run'
-            ? 'bg-surface-container-lowest text-primary shadow-sm'
-            : 'text-on-surface-variant'
-        "
-      >
-        Course
+        {{ label }}
       </button>
     </div>
 

@@ -23,17 +23,28 @@ function fillFor(muscle: Muscle): string {
 
 <template>
   <svg viewBox="0 0 440 360" class="w-full" role="img" aria-label="Zones musculaires travaillées">
+    <defs>
+      <g id="silhouette">
+        <circle cx="100" cy="28" r="17" fill="rgba(148,163,184,0.18)" />
+        <path
+          d="M100 46 C75 48 62 58 58 74 C52 90 50 120 54 150 L60 160 L58 200 C56 240 60 280 66 318 L84 318 L88 240 L92 180 L108 180 L112 240 L116 318 L134 318 L140 280 C144 240 142 200 142 160 L146 150 C150 120 148 90 142 74 C138 58 125 48 100 46 Z"
+          fill="rgba(148,163,184,0.18)"
+        />
+        <!-- bras -->
+        <path
+          d="M58 74 C48 90 44 120 42 155 L52 160 C56 130 58 100 62 84 Z"
+          fill="rgba(148,163,184,0.18)"
+        />
+        <path
+          d="M142 74 C152 90 156 120 158 155 L148 160 C144 130 142 100 138 84 Z"
+          fill="rgba(148,163,184,0.18)"
+        />
+      </g>
+    </defs>
+
     <!-- ============ FACE AVANT ============ -->
     <g>
-      <!-- silhouette -->
-      <circle cx="100" cy="28" r="17" fill="rgba(148,163,184,0.18)" />
-      <path
-        d="M100 46 C75 48 62 58 58 74 C52 90 50 120 54 150 L60 160 L58 200 C56 240 60 280 66 318 L84 318 L88 240 L92 180 L108 180 L112 240 L116 318 L134 318 L140 280 C144 240 142 200 142 160 L146 150 C150 120 148 90 142 74 C138 58 125 48 100 46 Z"
-        fill="rgba(148,163,184,0.18)"
-      />
-      <!-- bras -->
-      <path d="M58 74 C48 90 44 120 42 155 L52 160 C56 130 58 100 62 84 Z" fill="rgba(148,163,184,0.18)" />
-      <path d="M142 74 C152 90 156 120 158 155 L148 160 C144 130 142 100 138 84 Z" fill="rgba(148,163,184,0.18)" />
+      <use href="#silhouette" />
 
       <!-- muscles avant -->
       <rect x="92" y="42" width="16" height="12" rx="4" :fill="fillFor('neck')" />
@@ -55,18 +66,21 @@ function fillFor(muscle: Muscle): string {
       <ellipse cx="116" cy="212" rx="12" ry="30" :fill="fillFor('quadriceps')" />
       <ellipse cx="82" cy="286" rx="8" ry="22" :fill="fillFor('calves')" />
       <ellipse cx="118" cy="286" rx="8" ry="22" :fill="fillFor('calves')" />
-      <text x="100" y="348" text-anchor="middle" class="fill-on-surface-variant" font-size="13" font-weight="600">Avant</text>
+      <text
+        x="100"
+        y="348"
+        text-anchor="middle"
+        class="fill-on-surface-variant"
+        font-size="13"
+        font-weight="600"
+      >
+        Avant
+      </text>
     </g>
 
     <!-- ============ FACE ARRIÈRE ============ -->
     <g transform="translate(220, 0)">
-      <circle cx="100" cy="28" r="17" fill="rgba(148,163,184,0.18)" />
-      <path
-        d="M100 46 C75 48 62 58 58 74 C52 90 50 120 54 150 L60 160 L58 200 C56 240 60 280 66 318 L84 318 L88 240 L92 180 L108 180 L112 240 L116 318 L134 318 L140 280 C144 240 142 200 142 160 L146 150 C150 120 148 90 142 74 C138 58 125 48 100 46 Z"
-        fill="rgba(148,163,184,0.18)"
-      />
-      <path d="M58 74 C48 90 44 120 42 155 L52 160 C56 130 58 100 62 84 Z" fill="rgba(148,163,184,0.18)" />
-      <path d="M142 74 C152 90 156 120 158 155 L148 160 C144 130 142 100 138 84 Z" fill="rgba(148,163,184,0.18)" />
+      <use href="#silhouette" />
 
       <!-- muscles arrière -->
       <path d="M100 50 L78 62 L100 96 L122 62 Z" :fill="fillFor('traps')" />
@@ -86,7 +100,16 @@ function fillFor(muscle: Muscle): string {
       <ellipse cx="116" cy="218" rx="11" ry="28" :fill="fillFor('hamstrings')" />
       <ellipse cx="82" cy="286" rx="8" ry="22" :fill="fillFor('calves')" />
       <ellipse cx="118" cy="286" rx="8" ry="22" :fill="fillFor('calves')" />
-      <text x="100" y="348" text-anchor="middle" class="fill-on-surface-variant" font-size="13" font-weight="600">Arrière</text>
+      <text
+        x="100"
+        y="348"
+        text-anchor="middle"
+        class="fill-on-surface-variant"
+        font-size="13"
+        font-weight="600"
+      >
+        Arrière
+      </text>
     </g>
   </svg>
 </template>

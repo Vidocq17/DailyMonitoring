@@ -1,23 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef, watch, type ShallowRef } from 'vue'
 import { supabase } from '../../supabaseClient'
+import { load, save } from '@/utils/storage'
 
 function usePersistentRef<T>(key: string, defaultValue: T): ShallowRef<T> {
-  const storedValue = localStorage.getItem(key)
-  let parsed: T
-
-  try {
-    parsed = storedValue ? (JSON.parse(storedValue) as T) : defaultValue
-  } catch {
-    parsed = defaultValue
-  }
-
-  const state = shallowRef<T>(parsed)
-
-  watch(state, (newValue) => {
-    localStorage.setItem(key, JSON.stringify(newValue))
-  })
-
+  const state = shallowRef<T>(load(key, defaultValue))
+  watch(state, (value) => save(key, value))
   return state
 }
 

@@ -2,7 +2,7 @@
 
 Suivi quotidien de l'alimentation et de l'entraînement (musculation, course), avec un bilan et des graphiques.
 
-Vue 3 · Vite · Supabase · PrimeVue · Tailwind · PWA
+Vue 3 · Vite · Supabase · Tailwind · PWA
 
 ## Fonctionnalités
 
