@@ -1,99 +1,63 @@
 <script setup>
 import { onMounted, ref, computed } from 'vue'
-import { useWorkoutStore } from '@/store/useWorkoutStore.ts'
-import {
-  Chart as ChartJS,
-  Title,
-  Tooltip,
-  Legend,
-  LineElement,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-} from 'chart.js'
+import { useWorkoutStore } from '@/store/useWorkoutStore'
+import { useUserPrefStore } from '@/store/userPrefStore'
+import { shortDate } from '@/utils/date'
 import { Line } from 'vue-chartjs'
 import { SESSIONS, EXERCISES_BY_SESSION, exerciseKey } from '@/data/sessionsWorkoutData'
-import { useUserPrefStore } from '@/store/userPrefStore'
-
-ChartJS.register(Title, Tooltip, Legend, LineElement, CategoryScale, LinearScale, PointElement)
 
 const store = useWorkoutStore()
 const userPref = useUserPrefStore()
-const chartsData = ref([])
 const selectedGroup = ref('PUSH')
 
 const SESSION_COLORS = {
-  PUSH: 'rgb(239, 68, 68)',
-  PULL: 'rgb(100, 116, 139)',
-  LEGS: 'rgb(100, 200, 100)',
-  UPPER: 'rgb(255, 150, 0)',
-  LOWER: 'rgb(168, 85, 247)',
+  PUSH: '239, 68, 68',
+  PULL: '100, 116, 139',
+  LEGS: '100, 200, 100',
+  UPPER: '255, 150, 0',
+  LOWER: '168, 85, 247',
 }
 
-// To avoid duplicates overall if we need a flat list, we could use a Map, but it's better to just build charts based on the selected group.
+const options = {
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: { legend: { display: false } },
+  scales: { y: { beginAtZero: true, ticks: { stepSize: 10 } } },
+}
 
 const filteredCharts = computed(() => {
   const custom = (userPref.programs[selectedGroup.value] ?? []).map((label) => ({
     label,
     key: exerciseKey(label),
   }))
-  const sessionExercises = [...(EXERCISES_BY_SESSION[selectedGroup.value] || []), ...custom]
+  const exercises = [...EXERCISES_BY_SESSION[selectedGroup.value], ...custom].filter(
+    (ex, i, all) => all.findIndex((other) => other.key === ex.key) === i,
+  )
+  const rgb = SESSION_COLORS[selectedGroup.value] ?? '100, 100, 100'
 
-  // Deduplicate exercises by key (in case an exercise is added twice in the same session, though unlikely)
-  const uniqueKeys = new Set()
-  const uniqueExercises = []
-
-  for (const ex of sessionExercises) {
-    if (!uniqueKeys.has(ex.key)) {
-      uniqueKeys.add(ex.key)
-      uniqueExercises.push(ex)
-    }
-  }
-
-  const color = SESSION_COLORS[selectedGroup.value] || 'rgb(100, 100, 100)'
-
-  return uniqueExercises.map((ex) => {
-    const dataEntries = store.getExerciseWeights(ex.key)
+  return exercises.map(({ key, label }) => {
+    const entries = store.getExerciseWeights(key)
 
     return {
-      key: ex.key,
-      label: ex.label,
+      key,
+      label,
       data: {
-        labels: dataEntries.map((e) =>
-          new Date(e.created_at).toLocaleDateString('fr-FR', {
-            day: '2-digit',
-            month: '2-digit',
-          }),
-        ),
+        labels: entries.map((e) => shortDate(e.created_at)),
         datasets: [
           {
-            label: ex.label,
-            data: dataEntries.map((e) => e.weight),
-            borderColor: color,
-            backgroundColor: color.replace('rgb', 'rgba').replace(')', ', 0.2)'),
-            fill: true,
+            label,
+            data: entries.map((e) => e.weight),
+            borderColor: `rgb(${rgb})`,
+            backgroundColor: `rgba(${rgb}, 0.2)`,
             tension: 0.25,
           },
         ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: { stepSize: 10 },
-          },
-        },
       },
     }
   })
 })
 
-onMounted(async () => {
-  await store.fetchWeights()
-})
+onMounted(() => store.fetchWeights())
 </script>
 
 <template>
@@ -134,7 +98,7 @@ onMounted(async () => {
         </h3>
 
         <div class="h-40">
-          <Line :data="chart.data" :options="chart.options" />
+          <Line :data="chart.data" :options="options" />
         </div>
 
         <div class="mt-4 text-center text-sm">
@@ -148,5 +112,3 @@ onMounted(async () => {
     </div>
   </div>
 </template>
-
-<style scoped></style>

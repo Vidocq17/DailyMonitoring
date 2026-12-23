@@ -1,13 +1,9 @@
-// src/types/index.ts
-
 export interface WorkoutEntry {
   id: number
   exercise_name: string
   weight: number
   created_at: string
 }
-
-export type ExerciseKey = string
 
 export interface YazioDaily {
   date: string

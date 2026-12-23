@@ -4,8 +4,7 @@ import { localDate } from '@/utils/date'
 import { useDailyStore } from '@/store/useDailyStore'
 import { useWorkoutStore } from '@/store/useWorkoutStore'
 import { useYazioStore } from '@/store/useYazioStore'
-import { EXERCISES_BY_SESSION } from '@/data/sessionsWorkoutData'
-import { EXERCISES } from '@/data/splitWorkoutData'
+import { KEY_TO_LABEL } from '@/data/sessionsWorkoutData'
 import {
   EXERCISE_VISUALS,
   MUSCLE_LABELS_FR,
@@ -90,22 +89,53 @@ const eauL = computed(() => {
 const pas = computed(() => yazioDay.value?.pas ?? manualDay.value?.pas ?? null)
 const poids = computed(() => yazioDay.value?.poids ?? manualDay.value?.poids ?? null)
 const jeune = computed(() => yazioDay.value?.jeune_heures ?? null)
-const sourceYazio = computed(() => yazioDay.value !== null)
 
-const CALORIES_TARGET = 2000
-const WATER_TARGET = 2.5
-const STEPS_TARGET = 10000
+// les classes restent écrites en entier pour que Tailwind les détecte
+const rings = computed(() => [
+  {
+    title: 'Calories',
+    icon: 'local_fire_department',
+    iconClass: 'text-tertiary',
+    ringClass: 'stroke-tertiary',
+    value: kcal.value,
+    shown: kcal.value != null ? Math.round(kcal.value) : null,
+    target: 2000,
+    unit: ' kcal',
+  },
+  {
+    title: 'Hydratation',
+    icon: 'water_drop',
+    iconClass: 'text-water',
+    ringClass: 'stroke-water',
+    value: eauL.value,
+    shown: eauL.value,
+    target: 2.5,
+    unit: ' L',
+  },
+  {
+    title: 'Pas',
+    icon: 'directions_walk',
+    iconClass: 'text-secondary',
+    ringClass: 'stroke-secondary',
+    value: pas.value,
+    shown: pas.value,
+    target: 10000,
+    unit: '',
+  },
+])
+
+const stats = computed(() => [
+  { title: 'Poids', icon: 'monitor_weight', value: poids.value, unit: 'kg' },
+  { title: 'Jeûne', icon: 'timer', value: jeune.value, unit: 'h' },
+])
+
+const macros = computed(() => [
+  { label: 'Glucides', value: glucides.value },
+  { label: 'Lipides', value: lipides.value },
+  { label: 'Protéines', value: proteines.value },
+])
 
 // ---- entraînement du jour ----
-const KEY_TO_LABEL: Record<string, string> = {
-  ...Object.fromEntries(EXERCISES.map((e) => [e.key, e.label])),
-  ...Object.fromEntries(
-    Object.values(EXERCISES_BY_SESSION)
-      .flat()
-      .map((e) => [e.key, e.label]),
-  ),
-}
-
 interface DayExercise {
   key: string
   label: string
@@ -145,8 +175,6 @@ const dayMuscles = computed(() => {
   return { primary: [...primary], secondary: [...secondary] }
 })
 
-const seanceDuJour = computed(() => manualDay.value?.seance ?? null)
-
 function muscleChips(ex: DayExercise): { label: string; primary: boolean }[] {
   if (!ex.visual) return []
   return [
@@ -182,7 +210,7 @@ function muscleChips(ex: DayExercise): { label: string; primary: boolean }[] {
         </button>
       </div>
       <p class="text-center text-[11px] text-on-surface-variant">
-        Source : {{ sourceYazio ? 'Yazio (synchronisé)' : 'saisie manuelle' }}
+        Source : {{ yazioDay ? 'Yazio (synchronisé)' : 'saisie manuelle' }}
       </p>
     </section>
 
@@ -214,48 +242,41 @@ function muscleChips(ex: DayExercise): { label: string; primary: boolean }[] {
 
     <!-- Cartes journée -->
     <div class="grid grid-cols-2 gap-4">
-      <!-- Poids -->
-      <div class="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-5 ambient-shadow">
+      <div
+        v-for="s in stats"
+        :key="s.title"
+        class="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-5 ambient-shadow"
+      >
         <div class="flex items-start justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant"
-            >Poids</span
-          >
-          <span class="material-symbols-outlined text-primary">monitor_weight</span>
+          <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{{
+            s.title
+          }}</span>
+          <span class="material-symbols-outlined text-primary">{{ s.icon }}</span>
         </div>
         <span class="font-display text-4xl font-bold text-on-surface"
-          >{{ poids ?? '--' }}
-          <span class="text-sm font-semibold text-on-surface-variant">kg</span></span
+          >{{ s.value ?? '--' }}
+          <span class="text-sm font-semibold text-on-surface-variant">{{ s.unit }}</span></span
         >
       </div>
 
-      <!-- Jeûne -->
-      <div class="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-5 ambient-shadow">
+      <div
+        v-for="r in rings"
+        :key="r.title"
+        class="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-5 ambient-shadow"
+      >
         <div class="flex items-start justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant"
-            >Jeûne</span
-          >
-          <span class="material-symbols-outlined text-primary">timer</span>
-        </div>
-        <span class="font-display text-4xl font-bold text-on-surface">
-          {{ jeune ?? '--' }} <span class="text-sm font-semibold text-on-surface-variant">h</span>
-        </span>
-      </div>
-
-      <!-- Calories -->
-      <div class="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-5 ambient-shadow">
-        <div class="flex items-start justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant"
-            >Calories</span
-          >
-          <span class="material-symbols-outlined text-tertiary">local_fire_department</span>
+          <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant">{{
+            r.title
+          }}</span>
+          <span class="material-symbols-outlined" :class="r.iconClass">{{ r.icon }}</span>
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <ProgressRing
-            :value="kcal ?? 0"
-            :max="CALORIES_TARGET"
+            :value="r.value ?? 0"
+            :max="r.target"
             :size="56"
             :stroke-width="7"
-            progress-class="stroke-tertiary"
+            :progress-class="r.ringClass"
           >
             <template #default="{ pct, isOverflow }">
               <span
@@ -267,71 +288,9 @@ function muscleChips(ex: DayExercise): { label: string; primary: boolean }[] {
           </ProgressRing>
           <div class="flex flex-col">
             <span class="font-display text-3xl font-bold text-on-surface">{{
-              kcal != null ? Math.round(kcal) : '--'
+              r.shown ?? '--'
             }}</span>
-            <span class="text-[11px] text-on-surface-variant">/ {{ CALORIES_TARGET }} kcal</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Hydratation -->
-      <div class="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-5 ambient-shadow">
-        <div class="flex items-start justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant"
-            >Hydratation</span
-          >
-          <span class="material-symbols-outlined text-water">water_drop</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <ProgressRing
-            :value="eauL ?? 0"
-            :max="WATER_TARGET"
-            :size="56"
-            :stroke-width="7"
-            progress-class="stroke-water"
-          >
-            <template #default="{ pct, isOverflow }">
-              <span
-                class="text-[10px] font-bold"
-                :class="isOverflow ? 'text-tertiary' : 'text-on-surface'"
-                >{{ pct }}%</span
-              >
-            </template>
-          </ProgressRing>
-          <div class="flex flex-col">
-            <span class="font-display text-3xl font-bold text-on-surface">{{ eauL ?? '--' }}</span>
-            <span class="text-[11px] text-on-surface-variant">/ {{ WATER_TARGET }} L</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Pas -->
-      <div class="flex flex-col gap-3 rounded-xl bg-surface-container-lowest p-5 ambient-shadow">
-        <div class="flex items-start justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wide text-on-surface-variant"
-            >Pas</span
-          >
-          <span class="material-symbols-outlined text-secondary">directions_walk</span>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <ProgressRing
-            :value="pas ?? 0"
-            :max="STEPS_TARGET"
-            :size="56"
-            :stroke-width="7"
-            progress-class="stroke-secondary"
-          >
-            <template #default="{ pct, isOverflow }">
-              <span
-                class="text-[10px] font-bold"
-                :class="isOverflow ? 'text-tertiary' : 'text-on-surface'"
-                >{{ pct }}%</span
-              >
-            </template>
-          </ProgressRing>
-          <div class="flex flex-col">
-            <span class="font-display text-3xl font-bold text-on-surface">{{ pas ?? '--' }}</span>
-            <span class="text-[11px] text-on-surface-variant">/ {{ STEPS_TARGET }}</span>
+            <span class="text-[11px] text-on-surface-variant">/ {{ r.target }}{{ r.unit }}</span>
           </div>
         </div>
       </div>
@@ -342,17 +301,9 @@ function muscleChips(ex: DayExercise): { label: string; primary: boolean }[] {
           >Macros (g)</span
         >
         <div class="flex flex-col gap-1 text-sm font-semibold text-on-surface">
-          <div class="flex justify-between">
-            <span class="text-on-surface-variant">Glucides</span
-            ><span>{{ glucides != null ? Math.round(glucides) : '--' }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-on-surface-variant">Lipides</span
-            ><span>{{ lipides != null ? Math.round(lipides) : '--' }}</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-on-surface-variant">Protéines</span
-            ><span>{{ proteines != null ? Math.round(proteines) : '--' }}</span>
+          <div v-for="{ label, value } in macros" :key="label" class="flex justify-between">
+            <span class="text-on-surface-variant">{{ label }}</span
+            ><span>{{ value != null ? Math.round(value) : '--' }}</span>
           </div>
         </div>
       </div>
@@ -371,9 +322,9 @@ function muscleChips(ex: DayExercise): { label: string; primary: boolean }[] {
       <h3 class="text-lg font-bold text-on-surface">
         Entraînement
         <span
-          v-if="seanceDuJour"
+          v-if="manualDay?.seance"
           class="ml-2 rounded-full bg-primary-fixed/50 px-3 py-0.5 text-xs font-bold text-primary"
-          >{{ seanceDuJour }}</span
+          >{{ manualDay.seance }}</span
         >
       </h3>
 

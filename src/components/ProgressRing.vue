@@ -7,16 +7,14 @@ import { computed } from 'vue'
 // et `isOverflow` (true si l'objectif est dépassé).
 //
 // Au-delà de 100%, l'anneau principal reste plein et un second anneau plus
-// fin (couleur `overflowClass`) fait un "tour bonus" à l'intérieur pour
+// fin (couleur tertiaire) fait un "tour bonus" à l'intérieur pour
 // représenter le dépassement (146% -> anneau bonus rempli à 46%).
 const props = defineProps({
   value: { type: Number, default: 0 },
   max: { type: Number, required: true },
   size: { type: Number, default: 64 },
   strokeWidth: { type: Number, default: 8 },
-  trackClass: { type: String, default: 'stroke-surface-container' },
   progressClass: { type: String, default: 'stroke-primary' },
-  overflowClass: { type: String, default: 'stroke-tertiary' },
 })
 
 const radius = computed(() => props.size / 2 - props.strokeWidth / 2)
@@ -36,12 +34,15 @@ const offset = computed(() => circumference.value * (1 - ringPct.value / 100))
 // Anneau bonus (dépassement), tour(s) au-delà de 100% ramenés à 0-100%
 const overflowRadius = computed(() => Math.max(0, radius.value - props.strokeWidth - 3))
 const overflowCircumference = computed(() => 2 * Math.PI * overflowRadius.value)
-const overflowPct = computed(() => (isOverflow.value ? ((rawPct.value - 100) % 100) || 100 : 0))
+const overflowPct = computed(() => (isOverflow.value ? (rawPct.value - 100) % 100 || 100 : 0))
 const overflowOffset = computed(() => overflowCircumference.value * (1 - overflowPct.value / 100))
 </script>
 
 <template>
-  <div class="relative flex shrink-0 items-center justify-center" :style="{ width: size + 'px', height: size + 'px' }">
+  <div
+    class="relative flex shrink-0 items-center justify-center"
+    :style="{ width: size + 'px', height: size + 'px' }"
+  >
     <svg :viewBox="`0 0 ${size} ${size}`" class="h-full w-full -rotate-90">
       <circle
         :cx="size / 2"
@@ -49,7 +50,7 @@ const overflowOffset = computed(() => overflowCircumference.value * (1 - overflo
         :r="radius"
         fill="none"
         :stroke-width="strokeWidth"
-        :class="trackClass"
+        class="stroke-surface-container"
       />
       <circle
         :cx="size / 2"
@@ -72,8 +73,7 @@ const overflowOffset = computed(() => overflowCircumference.value * (1 - overflo
         fill="none"
         :stroke-width="Math.max(2, strokeWidth - 3)"
         stroke-linecap="round"
-        :class="overflowClass"
-        class="transition-[stroke-dashoffset] duration-700 ease-out"
+        class="stroke-tertiary transition-[stroke-dashoffset] duration-700 ease-out"
         :stroke-dasharray="overflowCircumference"
         :stroke-dashoffset="overflowOffset"
       />

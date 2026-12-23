@@ -35,13 +35,13 @@ The application uses Pinia for state management with three main stores in `src/s
 
 - **`useDailyStore.ts`**: Manages daily diet/activity entries with localStorage caching
   - Interacts with `daily_monitoring` Supabase table
-  - Key methods: `fetchDaily()`, `addDaily()`, `updateDaily()`, `deleteDaily()`
-  - Getters: `getLastWeight()`, `getLastEntry()`
+  - Key methods: `fetchDaily()`, `addDaily()`, `deleteDaily()`
+  - Getter: `getLastEntry()`
   
 - **`useWorkoutStore.ts`**: Manages workout weights and running data
   - Interacts with `workout_weights` and `runs` Supabase tables
-  - Key methods: `fetchWeights()`, `addWeight()`, `fetchRuns()`, `addRun()`
-  - Getters: `getExerciseWeights()`, `getBestWeight()`, `bestPaceSecPerKm`
+  - Key methods: `fetchWeights()`, `addWeights()`, `fetchRuns()`, `addRun()`
+  - Getters: `getExerciseWeights()`, `getBestWeight()`
   
 - **`userPrefStore.ts`**: Manages user preferences (e.g., dark mode)
 
@@ -50,7 +50,7 @@ All stores implement offline-first caching:
 - Data is loaded from localStorage on initialization
 - Fetch operations update both state and localStorage
 - On fetch errors, local data is preserved (no clearing)
-- Keys: `daily_entries_v1`, `workout_entries_v1`
+- Keys: `daily_entries_v1`, `workout_entries_v1`, `yazio_daily_v1` (helpers `src/utils/storage.ts`)
 
 ### Routing Structure (`router.ts`)
 - `/` - Bilan.vue (accueil : objectif de poids, journée, entraînement)
@@ -63,20 +63,17 @@ Views are in `src/Views/` with sub-components organized by feature:
 
 - **`Add/`** - Forms for data entry
   - `DietForm.vue` - Daily nutrition/activity tracking
-  - `WorkoutFormPPL.vue` - Push/Pull/Legs workout tracking
-  - `WorkoutFormSplit.vue` - Split routine workout tracking
+  - `WorkoutFormSessions.vue` - Workout sessions tracking
   - `Run.vue` - Running activity tracking
 
 - **`Charts/`** - Data visualization
   - `DietCharts.vue` - Nutrition trends
-  - `WorkoutChartsPPL.vue` - PPL progress charts
-  - `WorkoutChartsSplit.vue` - Split routine progress charts
+  - `WorkoutChartsSessions.vue` - Session progress charts
   - `RunCharts.vue` - Running performance trends
 
 ### TypeScript Types (`src/types/index.ts`)
 - **`DailyEntry`**: Diet and daily activity data structure (kcal, macros, steps, water, weight, sport flags)
 - **`WorkoutEntry`**: Workout weight records (exercise_name, weight, timestamp)
-- **`ExerciseKey`**: Union type of all supported exercises (33 exercises across chest, back, legs, arms)
 
 ### Supabase Integration
 Client configured in `supabaseClient.ts` using environment variables:
@@ -105,9 +102,9 @@ Progressive Web App features configured in `vite.config.js`:
 - **Language**: TypeScript (strict mode)
 - **State**: Pinia
 - **Routing**: Vue Router (web history mode)
-- **UI Libraries**: PrimeVue 4, Tailwind CSS 4
+- **UI**: Tailwind CSS 4
 - **Charts**: vue-chartjs
-- **Animations**: @vueuse/motion
+- **Animations**: CSS
 - **Backend**: Supabase
 - **PWA**: vite-plugin-pwa
 

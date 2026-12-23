@@ -1,118 +1,56 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useDailyStore } from '@/store/useDailyStore'
-import {
-  Chart as ChartJS,
-  Title,
-  Tooltip,
-  Legend,
-  LineElement,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-} from 'chart.js'
+import { shortDate } from '@/utils/date'
 import { Line } from 'vue-chartjs'
 
-ChartJS.register(Title, Tooltip, Legend, LineElement, CategoryScale, LinearScale, PointElement)
-
 const store = useDailyStore()
-const chartsData = ref([])
 const isLoading = ref(true)
 
-const minValues = {
-  poids: 86,
-  kcal: 1500,
-  glucides: 100,
-  proteines: 100,
-  lipides: 40,
-  eau: 1,
-  pas: 3000,
-}
-
-const maxValues = {
-  poids: 91,
-  kcal: 2600,
-  glucides: 300,
-  proteines: 200,
-  lipides: 160,
-  eau: 4,
-  pas: 21000,
-}
-
 const chartConfig = [
-  { key: 'poids', label: 'Poids (kg)', color: 'rgb(255, 99, 132)' },
-  { key: 'kcal', label: 'Kcal', color: 'rgb(75, 192, 192)' },
-  { key: 'glucides', label: 'Glucides (g)', color: 'rgb(255, 159, 64)' },
-  { key: 'proteines', label: 'Protéines (g)', color: 'rgb(153, 102, 255)' },
-  { key: 'lipides', label: 'Lipides (g)', color: 'rgb(54, 162, 235)' },
-  { key: 'eau', label: 'Eau (L)', color: 'rgb(0, 200, 83)' },
-  { key: 'pas', label: 'Pas', color: 'rgb(255, 205, 86)' },
+  { key: 'poids', label: 'Poids (kg)', rgb: '255, 99, 132', min: 86, max: 91 },
+  { key: 'kcal', label: 'Kcal', rgb: '75, 192, 192', min: 1500, max: 2600 },
+  { key: 'glucides', label: 'Glucides (g)', rgb: '255, 159, 64', min: 100, max: 300 },
+  { key: 'proteines', label: 'Protéines (g)', rgb: '153, 102, 255', min: 100, max: 200 },
+  { key: 'lipides', label: 'Lipides (g)', rgb: '54, 162, 235', min: 40, max: 160 },
+  { key: 'eau', label: 'Eau (L)', rgb: '0, 200, 83', min: 1, max: 4 },
+  { key: 'pas', label: 'Pas', rgb: '255, 205, 86', min: 3000, max: 21000 },
 ]
+
+const charts = computed(() => {
+  const entries = [...store.entries].sort((a, b) => a.date_du_jour.localeCompare(b.date_du_jour))
+  const labels = entries.map((e) => shortDate(e.date_du_jour))
+
+  return chartConfig.map(({ key, label, rgb, min, max }) => ({
+    key,
+    label,
+    data: {
+      labels,
+      datasets: [
+        {
+          label,
+          data: entries.map((e) => Number(e[key] ?? 0)),
+          borderColor: `rgb(${rgb})`,
+          backgroundColor: `rgba(${rgb}, 0.2)`,
+          tension: 0.25,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { maxRotation: 45, minRotation: 0 } },
+        y: { suggestedMin: min, suggestedMax: max },
+      },
+    },
+  }))
+})
 
 onMounted(async () => {
   await store.fetchDaily()
-
-  const sortedEntries = [...store.entries].sort(
-    (a, b) => new Date(a.date_du_jour) - new Date(b.date_du_jour),
-  )
-
-  const labels = sortedEntries.map((e) =>
-    new Date(e.date_du_jour).toLocaleDateString('fr-FR', {
-      day: '2-digit',
-      month: '2-digit',
-    }),
-  )
-
-  chartsData.value = chartConfig.map((cfg) => {
-    const values = sortedEntries.map((e) => Number(e[cfg.key] ?? 0))
-
-    return {
-      key: cfg.key,
-      label: cfg.label,
-      data: {
-        labels,
-        datasets: [
-          {
-            label: cfg.label,
-            data: values,
-            borderColor: cfg.color,
-            backgroundColor: cfg.color.replace('rgb', 'rgba').replace(')', ', 0.2)'),
-            fill: true,
-            tension: 0.25,
-            pointRadius: 3,
-            pointHoverRadius: 5,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        plugins: {
-          title: {
-            display: false,
-          },
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => `${cfg.label} : ${ctx.parsed.y}`,
-            },
-          },
-        },
-        scales: {
-          x: {
-            ticks: {
-              maxRotation: 45,
-              minRotation: 0,
-            },
-          },
-          y: {
-            suggestedMin: minValues[cfg.key] ?? 0,
-            suggestedMax: maxValues[cfg.key] ?? undefined,
-          },
-        },
-      },
-    }
-  })
-
   isLoading.value = false
 })
 </script>
@@ -128,7 +66,7 @@ onMounted(async () => {
       </div>
 
       <div class="flex flex-wrap gap-2 justify-center md:justify-end w-full">
-        <button type="button" class="chip">Derniers {{ store.entries.length || 0 }} jours</button>
+        <button type="button" class="chip">Derniers {{ store.entries.length }} jours</button>
       </div>
     </div>
 
@@ -149,7 +87,7 @@ onMounted(async () => {
     <!-- Grille des charts -->
     <div v-else class="charts-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       <div
-        v-for="chart in chartsData"
+        v-for="chart in charts"
         :key="chart.key"
         class="rounded-xl bg-surface-container-lowest p-4 ambient-shadow flex flex-col gap-2"
       >

@@ -31,6 +31,8 @@ coverage
 
 .env
 .env.yazio
+dev-dist
+__pycache__
 scripts/.venv
 scripts/.yazio_product_cache.json
 scripts/yazio_sync.log

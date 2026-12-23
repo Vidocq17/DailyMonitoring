@@ -6,25 +6,14 @@
     <div v-if="!userPref.unlocked && !offline" class="mx-auto max-w-2xl px-5 pt-4">
       <PasswordField v-if="userPref.ready" />
     </div>
-    <RouterView v-else v-slot="slotProps">
-      <div
-        v-motion
-        :initial="{ opacity: 0, x: 50 }"
-        :enter="{ opacity: 1, x: 0 }"
-        :leave="{ opacity: 0, x: -50 }"
-        :transition="{ duration: 0.4 }"
-      >
-        <component
-          v-if="slotProps && slotProps.Component"
-          :is="slotProps.Component"
-        />
-      </div>
-    </RouterView>
+    <div v-else class="page-enter">
+      <RouterView />
+    </div>
     <SideNav />
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import PasswordField from './components/PasswordField.vue'
 import { useUserPrefStore } from '@/store/userPrefStore'
 import AppHeader from './components/AppHeader.vue'
@@ -32,15 +21,4 @@ import SideNav from './components/SideNav.vue'
 
 const userPref = useUserPrefStore()
 const offline = !navigator.onLine
-
-// TODO : REfacto tout le style en tailwindcss - FAIT
-// TODO : Darkode - FAIT
-// TODO : Notifications - FAIT
-// TODO : Passer en Typescript - FAIT
-// TODO : Framer motion - FAIT
-// TODO : Refaire le darkmodeButton avec le store en parenthèse et corriger les erreurs - FAIT
-// TODO : Filtres sur l'historique - FAIT
-// TODO : Améliorer le design
-// TODO : Barre de progression vers l’objectif de poids => Knob primevue
-// TODO : Passer en offline pour les charts
 </script>

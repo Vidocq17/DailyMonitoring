@@ -1,23 +1,13 @@
 import { defineStore } from 'pinia'
 import { supabase } from '../../supabaseClient'
 import type { YazioDaily } from '@/types'
+import { load, save } from '@/utils/storage'
 
-const YAZIO_STORAGE_KEY = 'yazio_daily_v1'
-
-function loadInitial(): YazioDaily[] {
-  if (typeof window === 'undefined') return []
-  const raw = localStorage.getItem(YAZIO_STORAGE_KEY)
-  if (!raw) return []
-  try {
-    return JSON.parse(raw) as YazioDaily[]
-  } catch {
-    return []
-  }
-}
+const KEY = 'yazio_daily_v1'
 
 export const useYazioStore = defineStore('yazio', {
   state: () => ({
-    entries: loadInitial() as YazioDaily[],
+    entries: load<YazioDaily[]>(KEY, []),
   }),
 
   getters: {
@@ -39,11 +29,7 @@ export const useYazioStore = defineStore('yazio', {
       }
 
       this.entries = (data as YazioDaily[]) || []
-      try {
-        localStorage.setItem(YAZIO_STORAGE_KEY, JSON.stringify(this.entries))
-      } catch {
-        /* quota plein : tant pis pour le cache */
-      }
+      save(KEY, this.entries)
     },
   },
 })

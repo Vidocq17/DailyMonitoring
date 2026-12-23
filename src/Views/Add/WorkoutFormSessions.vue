@@ -19,7 +19,7 @@ const isSubmitting = ref(false)
 const userPref = useUserPrefStore()
 
 const session = ref('')
-const rows = ref([{ exercise_name: '', weight: '' }])
+const rows = ref([])
 
 const defaultLabels = computed(() => EXERCISES_BY_SESSION[session.value]?.map((e) => e.label) ?? [])
 const suggestions = Object.keys(SESSION_LABEL_TO_KEY).sort()
@@ -83,7 +83,6 @@ const removeRow = (index) => {
 
 const resetForm = () => {
   session.value = ''
-  rows.value = [{ exercise_name: '', weight: '' }]
   hasSubmitted.value = false
 }
 
@@ -96,10 +95,12 @@ const saveWeights = async () => {
 
   isSubmitting.value = true
   try {
-    for (const row of filledRows.value) {
-      const key = exerciseKey(row.exercise_name)
-      await store.addWeight(key, parseFloat(row.weight))
-    }
+    await store.addWeights(
+      filledRows.value.map((row) => ({
+        exercise_name: exerciseKey(row.exercise_name),
+        weight: parseFloat(row.weight),
+      })),
+    )
     toast.success('Séance enregistrée ✅')
     resetForm()
   } catch (err) {

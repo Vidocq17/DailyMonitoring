@@ -4,7 +4,6 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "jsx": "preserve",
     "allowJs": false,
     "isolatedModules": true,
     "useDefineForClassFields": true,

@@ -4,6 +4,7 @@ import { useDailyStore } from './store/useDailyStore'
 import { useToast } from 'vue-toastification'
 import { useUserPrefStore } from '@/store/userPrefStore'
 import PasswordField from '@/components/PasswordField.vue'
+import { localDate } from '@/utils/date'
 
 const store = useDailyStore()
 const toast = useToast()
@@ -20,8 +21,6 @@ onMounted(() => {
   store.fetchDaily()
 })
 
-const canDelete = computed(() => userPref.unlocked)
-
 const deleteDaily = async (id: number) => {
   if (!confirm('Es-tu sûr de vouloir supprimer cette entrée ?')) return
   try {
@@ -33,45 +32,27 @@ const deleteDaily = async (id: number) => {
   }
 }
 
-const filteredEntries = computed(() => {
-  return [...store.entries]
-    .filter((entry) => {
-      const entryDate = new Date(entry.date_du_jour)
+// dates au format AAAA-MM-JJ : la comparaison de chaînes suffit
+const filteredEntries = computed(() =>
+  store.entries
+    .filter(
+      (e) =>
+        (!fromDate.value || e.date_du_jour >= fromDate.value) &&
+        (!toDate.value || e.date_du_jour <= toDate.value) &&
+        (!onlySport.value || e.sport) &&
+        (!onlyCardio.value || e.cardio) &&
+        (!onlyAbdos.value || e.abdos),
+    )
+    .sort((a, b) => b.date_du_jour.localeCompare(a.date_du_jour)),
+)
 
-      if (fromDate.value) {
-        const from = new Date(fromDate.value)
-        if (entryDate < from) return false
-      }
-
-      if (toDate.value) {
-        const to = new Date(toDate.value)
-        to.setHours(23, 59, 59, 999)
-        if (entryDate > to) return false
-      }
-
-      if (onlySport.value && !entry.sport) return false
-      if (onlyCardio.value && !entry.cardio) return false
-      if (onlyAbdos.value && !entry.abdos) return false
-
-      return true
-    })
-    .sort((a, b) => new Date(b.date_du_jour).getTime() - new Date(a.date_du_jour).getTime())
-})
-
-const dayLabel = (dateStr: string) => {
-  const entryDate = new Date(dateStr)
-  const today = new Date()
+const dayLabel = (date: string) => {
   const yesterday = new Date()
-  yesterday.setDate(today.getDate() - 1)
+  yesterday.setDate(yesterday.getDate() - 1)
 
-  const sameDay = (a: Date, b: Date) =>
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-
-  if (sameDay(entryDate, today)) return "Aujourd'hui"
-  if (sameDay(entryDate, yesterday)) return 'Hier'
-  return entryDate.toLocaleDateString('fr-FR', {
+  if (date === localDate()) return "Aujourd'hui"
+  if (date === localDate(yesterday)) return 'Hier'
+  return new Date(date).toLocaleDateString('fr-FR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -222,7 +203,7 @@ const dayLabel = (dateStr: string) => {
           >
         </div>
 
-        <div v-if="canDelete" class="flex justify-end pt-1">
+        <div v-if="userPref.unlocked" class="flex justify-end pt-1">
           <button
             type="button"
             @click="deleteDaily(entry.id)"

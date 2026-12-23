@@ -76,18 +76,45 @@ export const EXERCISES_BY_SESSION: Record<Session, ExerciseSession[]> = {
   ],
 }
 
-// Flat map for easy lookup
-export const SESSION_LABEL_TO_KEY: Record<string, string> = {}
-Object.values(EXERCISES_BY_SESSION).forEach((sessionList) => {
-  sessionList.forEach((ex) => {
-    SESSION_LABEL_TO_KEY[ex.label] = ex.key
-  })
-})
+const ALL = Object.values(EXERCISES_BY_SESSION).flat()
+
+export const SESSION_LABEL_TO_KEY: Record<string, string> = Object.fromEntries(
+  ALL.map((e) => [e.label, e.key]),
+)
+
+// Noms des exercices sortis des programmes, pour l'historique
+export const KEY_TO_LABEL: Record<string, string> = {
+  developpe_couche_barre: 'Développé couché barre',
+  ecartes_bas_haut_poulie: 'Écartés bas-haut à la poulie',
+  tirage_vertical_poulie: 'Tirage vertical',
+  rowing_barre: 'Rowing barre',
+  rowing_unilateral_halteres: 'Rowing unilateral haltères',
+  rowing_poitrine_appuyee: 'Rowing poitrine appuyée',
+  reverse_cable: 'Reverse cable crossover',
+  developpe_militaire_barre: 'Développé militaire barre',
+  oiseau_halteres_cable: 'Oiseau haltères / câble',
+  shrug_halteres: 'Shrug haltères',
+  farmer_walk: 'Farmer Walk',
+  squat_barre: 'Squat barre guidée',
+  presse_incline: 'Presse inclinée',
+  fentes_marchees: 'Fentes marchées',
+  curl_halteres: 'Curl incliné haltères',
+  curl_marteau_halteres: 'Curl marteau haltères',
+  curl_baleysien: 'Curl Baleysien',
+  grip_halteres: 'Avant-bras / Grip',
+  skullcrusher: 'Skullcrusher barre EZ',
+  extension_overhead: 'extension overhead',
+  dips: 'Dips',
+  hip_thrust: 'Hip thrust',
+  ...Object.fromEntries(ALL.map((e) => [e.key, e.label])),
+}
 
 const normalize = (s: string) => s.trim().toLowerCase()
 
 // Un exercice saisi à la main est stocké sous son nom ; un nom connu retrouve sa clé (et son historique)
 export function exerciseKey(label: string): string {
-  const known = Object.entries(SESSION_LABEL_TO_KEY).find(([l]) => normalize(l) === normalize(label))
-  return known ? (known[1] as string) : label.trim()
+  const known = Object.entries(SESSION_LABEL_TO_KEY).find(
+    ([l]) => normalize(l) === normalize(label),
+  )
+  return known ? known[1] : label.trim()
 }

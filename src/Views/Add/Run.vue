@@ -12,12 +12,13 @@ const toast = useToast()
 const userPref = useUserPrefStore()
 const hasSubmitted = ref(false)
 
-const form = ref({
+const emptyForm = () => ({
   run_at: localDateTime(),
   duration: '',
   distance_km: '',
   comment: '',
 })
+const form = ref(emptyForm())
 
 // Clavier numérique sans « : » : 4530 devient 45:30, 10215 devient 1:02:15
 function onDurationInput() {
@@ -25,39 +26,21 @@ function onDurationInput() {
   form.value.duration = digits.replace(/\B(?=(\d{2})+$)/g, ':')
 }
 
+// « 45 » = 45 minutes, puis mm:ss ou h:mm:ss
 function parseDurationToSeconds(input: string): number | null {
-  const parts = input
-    .trim()
-    .split(':')
-    .map((p) => p.trim())
-  if (parts.length === 1 && parts[0] !== '') parts.push('0') // « 45 » = 45 minutes
-  if (parts.length < 2 || parts.length > 3) return null
-
-  const nums = parts.map((p) => Number(p))
-  if (nums.some((n) => Number.isNaN(n) || n < 0)) return null
-
-  let h = 0,
-    m = 0,
-    s = 0
-  if (nums.length === 2) [m, s] = nums
-  if (nums.length === 3) [h, m, s] = nums
-
-  if (m >= 60 || s >= 60) return null
-  return h * 3600 + m * 60 + s
+  const parts = input.split(':').map(Number)
+  if (parts.length === 1) parts.push(0)
+  const [s, m, h = 0] = parts.reverse()
+  return parts.length > 3 || m >= 60 || s >= 60 ? null : h * 3600 + m * 60 + s
 }
 
-const isFormValid = computed(() => {
-  const sec = parseDurationToSeconds(form.value.duration)
-  return userPref.unlocked && form.value.run_at !== '' && sec !== null && sec > 0
-})
+const isFormValid = computed(
+  () =>
+    userPref.unlocked && form.value.run_at !== '' && !!parseDurationToSeconds(form.value.duration),
+)
 
 const resetForm = () => {
-  form.value = {
-    run_at: localDateTime(),
-    duration: '',
-    distance_km: '',
-    comment: '',
-  }
+  form.value = emptyForm()
   hasSubmitted.value = false
 }
 
@@ -68,11 +51,7 @@ const saveRun = async () => {
     return
   }
 
-  const duration_sec = parseDurationToSeconds(form.value.duration)
-  if (!duration_sec) {
-    toast.error('Durée invalide. Format attendu : mm:ss ou hh:mm:ss')
-    return
-  }
+  const duration_sec = parseDurationToSeconds(form.value.duration)!
 
   const distance = form.value.distance_km === '' ? null : Number(form.value.distance_km)
   if (distance !== null && (Number.isNaN(distance) || distance < 0)) {
@@ -128,11 +107,7 @@ const saveRun = async () => {
             @input="onDurationInput"
             placeholder="45:30"
             class="field mt-1"
-            :class="
-              hasSubmitted && (!form.duration || !parseDurationToSeconds(form.duration))
-                ? '!border-error'
-                : ''
-            "
+            :class="hasSubmitted && !parseDurationToSeconds(form.duration) ? '!border-error' : ''"
           />
         </label>
 
