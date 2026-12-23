@@ -117,11 +117,17 @@ export const useWorkoutStore = defineStore('workout', {
       this.runs = (data ?? []) as RunRow[]
     },
 
-    async addRun(payload: { duration_sec: number; distance_km: number | null; comment?: string }): Promise<void> {
+    async addRun(payload: {
+      run_at: string
+      duration_sec: number
+      distance_km: number | null
+      comment?: string
+    }): Promise<void> {
       const { error } = await supabase.from('runs').insert({
         duration_sec: payload.duration_sec,
         distance_km: payload.distance_km,
         comment: payload.comment ?? null,
+        created_at: payload.run_at,
       })
 
       if (error) {

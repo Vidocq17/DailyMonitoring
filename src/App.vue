@@ -1,5 +1,5 @@
 <template>
-  <div id="app" class="min-h-screen bg-background pb-28 font-sans text-on-background">
+  <div id="app" class="min-h-screen bg-background pb-8 pl-16 font-sans text-on-background">
     <AppHeader />
     <SpeedInsights />
     <RouterView v-slot="slotProps">
@@ -16,13 +16,13 @@
         />
       </div>
     </RouterView>
-    <BottomNav />
+    <SideNav />
   </div>
 </template>
 
 <script setup>
 import AppHeader from './components/AppHeader.vue'
-import BottomNav from './components/BottomNav.vue'
+import SideNav from './components/SideNav.vue'
 import { SpeedInsights } from "@vercel/speed-insights/vue"
 
 // TODO : REfacto tout le style en tailwindcss - FAIT

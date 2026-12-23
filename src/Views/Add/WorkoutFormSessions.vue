@@ -1,44 +1,84 @@
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useWorkoutStore } from '@/store/useWorkoutStore'
 import { useToast } from 'vue-toastification'
-import { SESSIONS, EXERCISES_BY_SESSION, SESSION_LABEL_TO_KEY } from '@/data/sessionsWorkoutData'
+import { useUserPrefStore } from '@/store/userPrefStore'
+import PasswordField from '@/components/PasswordField.vue'
+import {
+  SESSIONS,
+  EXERCISES_BY_SESSION,
+  SESSION_LABEL_TO_KEY,
+  exerciseKey,
+} from '@/data/sessionsWorkoutData'
 
 const store = useWorkoutStore()
 const toast = useToast()
 const hasSubmitted = ref(false)
 const isSubmitting = ref(false)
 
-const password = import.meta.env.VITE_PASSWORD
-const passwordCheck = ref('')
+const userPref = useUserPrefStore()
 
 const session = ref('')
 const rows = ref([{ exercise_name: '', weight: '' }])
 
-const filteredExercises = computed(() => {
-  if (!session.value) return []
-  return EXERCISES_BY_SESSION[session.value]?.map((e) => e.label) ?? []
-})
+const defaultLabels = computed(() => EXERCISES_BY_SESSION[session.value]?.map((e) => e.label) ?? [])
+const suggestions = Object.keys(SESSION_LABEL_TO_KEY).sort()
+const isModified = computed(() => session.value in userPref.programs)
 
-watch(session, () => {
-  rows.value = filteredExercises.value.map((label) => ({ exercise_name: label, weight: '' }))
-})
+const newRow = (label) => ({ exercise_name: label, weight: '', editing: label === '' })
 
-const isPasswordInvalid = computed(() => passwordCheck.value !== '' && passwordCheck.value !== password)
+const loadRows = () => {
+  const labels = userPref.programs[session.value] ?? defaultLabels.value
+  rows.value = labels.map(newRow)
+}
+watch(session, loadRows)
 
-const filledRows = computed(() => rows.value.filter((r) => r.exercise_name !== '' && r.weight !== ''))
+// Toute modification de la liste est retenue pour la prochaine séance
+const saveProgram = () => {
+  const labels = rows.value.map((r) => r.exercise_name.trim()).filter(Boolean)
+  userPref.programs = { ...userPref.programs, [session.value]: labels }
+}
+
+const restoreProgram = () => {
+  const { [session.value]: _removed, ...rest } = userPref.programs
+  userPref.programs = rest
+  loadRows()
+}
+
+const rename = (row) => {
+  row.exercise_name = row.exercise_name.trim()
+  if (!row.exercise_name) return
+  row.editing = false
+  row.weight = ''
+  saveProgram()
+}
+
+const filledRows = computed(() =>
+  rows.value.filter((r) => r.exercise_name !== '' && r.weight !== ''),
+)
 
 const isFormValid = computed(() => {
-  return session.value !== '' && passwordCheck.value === password && filledRows.value.length > 0
+  return session.value !== '' && userPref.unlocked && filledRows.value.length > 0
 })
 
+const lastWeight = (label) => store.getExerciseWeights(exerciseKey(label)).at(-1)?.weight ?? null
+
+// +/- part de la dernière charge connue
+const bump = (row, delta) => {
+  const base = row.weight === '' ? lastWeight(row.exercise_name) : Number(row.weight)
+  row.weight = base === null ? Math.max(0, delta) : Math.max(0, base + delta)
+}
+
+onMounted(() => store.fetchWeights())
+
 const addRow = () => {
-  rows.value.push({ exercise_name: '', weight: '' })
+  rows.value.push(newRow(''))
 }
 
 const removeRow = (index) => {
   rows.value.splice(index, 1)
   if (rows.value.length === 0) addRow()
+  saveProgram()
 }
 
 const resetForm = () => {
@@ -57,11 +97,7 @@ const saveWeights = async () => {
   isSubmitting.value = true
   try {
     for (const row of filledRows.value) {
-      const key = SESSION_LABEL_TO_KEY[row.exercise_name]
-      if (!key) {
-        toast.error(`Exercice inconnu : ${row.exercise_name}`)
-        continue
-      }
+      const key = exerciseKey(row.exercise_name)
       await store.addWeight(key, parseFloat(row.weight))
     }
     toast.success('Séance enregistrée ✅')
@@ -77,34 +113,21 @@ const saveWeights = async () => {
 
 <template>
   <main class="mx-auto max-w-2xl space-y-6 px-1">
-    <!-- Mot de passe -->
-    <section class="rounded-xl bg-white p-5 ambient-shadow">
-      <label class="block text-xs font-bold uppercase tracking-wide text-on-surface-variant">
-        Mot de passe
-        <input
-          type="password"
-          v-model="passwordCheck"
-          placeholder="••••••••"
-          class="mt-1 w-full rounded-lg border bg-surface-container-low px-4 py-2 text-sm text-on-surface outline-none focus:border-primary"
-          :class="hasSubmitted && isPasswordInvalid ? 'border-error' : 'border-transparent'"
-        />
-      </label>
-      <p v-if="isPasswordInvalid || (hasSubmitted && passwordCheck === '')" class="mt-1 text-xs text-error">
-        Mot de passe manquant ou incorrect
-      </p>
-    </section>
+    <PasswordField :show-error="hasSubmitted && !userPref.unlocked" />
 
     <!-- Séance -->
     <section class="space-y-3">
-      <h3 class="px-1 text-xs font-bold uppercase tracking-widest text-on-surface-variant">Séance</h3>
+      <h3 class="px-1 text-xs font-bold uppercase tracking-widest text-on-surface-variant">
+        Séance
+      </h3>
       <div class="flex flex-wrap gap-2">
         <button
           v-for="s in SESSIONS"
           :key="s"
           type="button"
           @click="session = s"
-          class="rounded-full px-4 py-2 text-xs font-bold transition-colors active-scale"
-          :class="session === s ? 'bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface-variant'"
+          class="chip transition-colors active-scale"
+          :class="{ 'chip-on': session === s }"
         >
           {{ s }}
         </button>
@@ -114,44 +137,90 @@ const saveWeights = async () => {
 
     <!-- Exercices (poids uniquement : la base ne stocke pas séries/reps) -->
     <section v-if="session" class="space-y-3">
+      <p class="px-1 text-sm text-on-surface-variant">
+        Seules les lignes remplies sont enregistrées.
+      </p>
       <div
         v-for="(row, i) in rows"
         :key="i"
-        class="space-y-4 rounded-xl border bg-white p-5 ambient-shadow"
+        class="space-y-2 rounded-xl border bg-surface-container-lowest p-4 ambient-shadow"
+        :class="row.weight === '' ? 'border-transparent' : 'border-primary'"
       >
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex-1 space-y-1">
-            <span class="text-[11px] font-bold uppercase tracking-wide text-primary">Exercice {{ i + 1 }}</span>
-            <select
-              v-model="row.exercise_name"
-              class="w-full rounded-lg border-none bg-surface-container-low px-3 py-2 text-sm font-semibold text-on-surface outline-none"
+        <div class="flex items-center gap-2">
+          <input
+            v-if="row.editing"
+            v-model="row.exercise_name"
+            list="exercices"
+            placeholder="Nom de l'exercice"
+            aria-label="Nom de l'exercice"
+            class="field font-semibold"
+            enterkeyhint="done"
+            @change="rename(row)"
+          />
+          <template v-else>
+            <span class="flex-1 font-semibold text-on-surface">{{ row.exercise_name }}</span>
+            <button
+              type="button"
+              aria-label="Changer d'exercice"
+              class="flex h-10 w-10 shrink-0 items-center justify-center text-outline hover:text-primary"
+              @click="row.editing = true"
             >
-              <option value="" disabled>Sélectionner un exercice</option>
-              <option v-for="ex in filteredExercises" :key="ex" :value="ex">{{ ex }}</option>
-            </select>
-          </div>
+              <span class="material-symbols-outlined">swap_horiz</span>
+            </button>
+          </template>
           <button
             v-if="rows.length > 1"
             type="button"
+            aria-label="Retirer l'exercice"
+            class="flex h-10 w-10 shrink-0 items-center justify-center text-outline hover:text-error"
             @click="removeRow(i)"
-            class="mt-6 text-outline transition-colors hover:text-error"
           >
-            <span class="material-symbols-outlined">delete</span>
+            <span class="material-symbols-outlined">close</span>
           </button>
         </div>
 
-        <div class="rounded-lg bg-surface-container-low p-3">
-          <label class="mb-1 block text-[11px] font-bold uppercase text-outline-variant">Poids (kg)</label>
+        <div class="flex items-center gap-2">
+          <button type="button" class="chip h-11 w-14 active-scale" @click="bump(row, -2.5)">
+            −2,5
+          </button>
           <input
             v-model="row.weight"
             type="number"
-            step="0.5"
+            inputmode="decimal"
+            step="any"
             min="0"
-            placeholder="0"
-            class="w-full border-none bg-transparent p-0 text-xl font-bold text-on-surface outline-none"
+            :placeholder="lastWeight(row.exercise_name) ?? '0'"
+            :aria-label="`Poids en kg, ${row.exercise_name}`"
+            class="field min-w-0 flex-1 text-center font-display !text-3xl font-bold"
+            @focus="$event.target.select()"
           />
+          <button type="button" class="chip h-11 w-14 active-scale" @click="bump(row, 2.5)">
+            +2,5
+          </button>
         </div>
+
+        <button
+          v-if="row.weight === '' && lastWeight(row.exercise_name) !== null"
+          type="button"
+          class="min-h-9 w-full text-xs font-bold text-primary"
+          @click="row.weight = lastWeight(row.exercise_name)"
+        >
+          Comme la dernière fois : {{ lastWeight(row.exercise_name) }} kg
+        </button>
       </div>
+
+      <datalist id="exercices">
+        <option v-for="ex in suggestions" :key="ex" :value="ex" />
+      </datalist>
+
+      <button
+        v-if="isModified"
+        type="button"
+        class="min-h-10 w-full text-sm font-semibold text-on-surface-variant underline"
+        @click="restoreProgram"
+      >
+        Revenir au programme d'origine
+      </button>
 
       <button
         type="button"

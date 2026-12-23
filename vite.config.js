@@ -15,8 +15,8 @@ export default defineConfig({
         name: 'Daily Monitoring',
         short_name: 'DailyMonitor',
         description: 'Suivi quotidien de régime et activité',
-        theme_color: '#2563EB',
-        background_color: '#ffffff',
+        theme_color: '#171615',
+        background_color: '#e5e3df',
         display: 'standalone',
         start_url: '/',
         icons: [

@@ -53,10 +53,10 @@ All stores implement offline-first caching:
 - Keys: `daily_entries_v1`, `workout_entries_v1`
 
 ### Routing Structure (`router.ts`)
-- `/` - Homepage (landing page)
+- `/` - Bilan.vue (accueil : objectif de poids, journée, entraînement)
 - `/add` - Add new entries (diet, workout, runs)
-- `/history` - View historical daily entries
-- `/stats` - Charts and statistics
+- `/workout` - Saisie d'une séance ou d'une course
+- `/stats` - Progrès : graphiques et historique (`/history` y redirige)
 
 ### View Organization
 Views are in `src/Views/` with sub-components organized by feature:
