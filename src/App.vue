@@ -1,5 +1,5 @@
 <template>
-  <div id="app" class="min-h-screen bg-background pb-8 pl-16 font-sans text-on-background">
+  <div id="app" class="min-h-screen bg-background pb-8 pl-20 font-sans text-on-background">
     <!-- page publique : elle gère son header et sa navbar, sans session -->
     <RouterView v-if="route.meta.public" />
     <!-- rien avant la résolution de la route, sinon les liens clignotent sur la page publique -->
