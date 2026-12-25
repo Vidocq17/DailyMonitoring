@@ -10,10 +10,10 @@ import WorkoutChartsSessions from './Charts/WorkoutChartsSessions.vue'
   <AppHeader no-links />
   <main class="page-enter mx-auto max-w-6xl space-y-4 px-5 pt-4">
     <div class="flex flex-wrap justify-center gap-2">
-      <span class="chip">Régime</span>
+      <span class="chip cursor-not-allowed opacity-40" aria-disabled="true">Régime</span>
       <span class="chip chip-on">Muscu</span>
-      <span class="chip">Course</span>
-      <span class="chip">Historique</span>
+      <span class="chip cursor-not-allowed opacity-40" aria-disabled="true">Course</span>
+      <span class="chip cursor-not-allowed opacity-40" aria-disabled="true">Historique</span>
     </div>
 
     <WorkoutChartsSessions :snapshot="snapshot" />

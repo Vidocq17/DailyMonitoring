@@ -18,7 +18,7 @@ const isActive = (to: string) => (props.noLinks ? to === '/stats' : route.path =
 <template>
   <nav
     aria-label="Navigation principale"
-    class="fixed inset-y-0 left-0 z-50 flex w-16 flex-col items-center justify-evenly"
+    class="fixed inset-y-0 left-3 z-50 flex w-16 flex-col items-center justify-evenly"
   >
     <component
       :is="noLinks ? 'span' : 'router-link'"
@@ -27,7 +27,10 @@ const isActive = (to: string) => (props.noLinks ? to === '/stats' : route.path =
       v-bind="noLinks ? {} : { to: item.to, exactActiveClass: activeClass }"
       :aria-label="item.label"
       class="item ambient-shadow relative flex h-12 w-12 items-center justify-center rounded-full bg-surface-container-lowest text-on-surface-variant"
-      :class="noLinks && isActive(item.to) && ['router-link-exact-active', activeClass]"
+      :class="
+        noLinks && (isActive(item.to) ? ['router-link-exact-active', activeClass] : 'off')
+      "
+      :aria-disabled="(noLinks && !isActive(item.to)) || undefined"
     >
       <span class="material-symbols-outlined" :class="{ filled: isActive(item.to) }">{{
         item.icon
@@ -48,8 +51,12 @@ const isActive = (to: string) => (props.noLinks ? to === '/stats' : route.path =
     background-color 0.2s ease,
     color 0.2s ease;
 }
-.item:active {
+.item:not(.off):active {
   transform: scale(0.94);
+}
+.off {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .title {
   opacity: 0;
@@ -64,14 +71,14 @@ const isActive = (to: string) => (props.noLinks ? to === '/stats' : route.path =
 }
 /* pas de survol au doigt : sinon l'étiquette resterait affichée après un tap */
 @media (hover: hover) {
-  .item:hover {
+  .item:not(.off):hover {
     transform: scale(1.18);
     color: var(--color-primary);
   }
   .item.router-link-exact-active:hover {
     color: var(--color-iron);
   }
-  .item:hover .title {
+  .item:not(.off):hover .title {
     opacity: 1;
     transform: none;
   }
