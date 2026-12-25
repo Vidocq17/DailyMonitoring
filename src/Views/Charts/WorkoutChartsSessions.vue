@@ -83,7 +83,7 @@ onMounted(() => {
           :key="tab"
           type="button"
           @click="selectedGroup = tab"
-          class="chip active-scale"
+          class="chip active-scale cursor-pointer"
           :class="{ 'chip-on': selectedGroup === tab }"
         >
           {{ tab }}
